@@ -1,0 +1,26 @@
+package model
+
+import (
+	"time"
+	"uuid"
+
+	"github.com/shopspring/decimal"
+)
+
+type ProductOffers []ProductOffer
+
+type ProductOffer struct {
+	ID         uuid.UUID       `db:"id" json:"id"`
+	ProductID  uuid.UUID       `db:"product_id" json:"productId"`
+	VendorID   uuid.UUID       `db:"vendor_id" json:"vendorId"`
+	PlatformID uuid.UUID       `db:"platform_id" json:"platformId"`
+	RegionID   uuid.UUID       `db:"region_id" json:"regionId"`
+	Price      decimal.Decimal `db:"price" json:"price"`
+	Currency   string          `db:"currency" json:"currency"`
+	Status     string          `db:"status" json:"status,omitempty"`
+	CreatedAt  time.Time       `db:"created_at" json:"-"`
+	UpdatedAt  time.Time       `db:"updated_at" json:"-"`
+
+	Platform *Platform `db:"-" json:"platform,omitempty"`
+	Region   *Region   `db:"-" json:"region,omitempty"`
+}

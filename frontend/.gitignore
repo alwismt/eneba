@@ -1,0 +1,7 @@
+# Frontend build artifacts
+out/
+dist/
+build/
+coverage/
+
+node_modules/

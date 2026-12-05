@@ -1,0 +1,16 @@
+all: false
+dir: '{{ .InterfaceDir }}/mocks'
+structname: '{{ .InterfaceName }}'
+filename: '{{ .InterfaceName | snakecase }}.go'
+pkgname: mocks
+formatter: goimports
+template: testify
+template-data:
+  mock-build-tags: test
+  unroll-variadic: true
+packages:
+  github.com/alwismt/eneba/internal:
+    config:
+      exclude-subpkg-regex:
+        - testutils
+      recursive: true

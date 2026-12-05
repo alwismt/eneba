@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Environment files
+.env
+.env.*
+!.env-example
+deploy/**/cert/
+
+# IDE/editor temporary files
+.idea/
+.vscode/
+.cursor/
+*.log
+
+# macOS
+.DS_Store
+
+# pnpm
+.pnpm-store/
+
+**/cover.out

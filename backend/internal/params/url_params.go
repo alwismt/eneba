@@ -1,0 +1,20 @@
+package params
+
+import (
+	"fmt"
+	"regexp"
+)
+
+var SlugRegex = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
+
+const (
+	CategoryId   = "category_id"
+	CategorySlug = "category_slug"
+	ProductSlug  = "product_slug"
+)
+
+var (
+	CategoryIdParm   = fmt.Sprintf("{%s}", CategoryId)
+	CategorySlugParm = fmt.Sprintf("{%s}", CategorySlug)
+	ProductSlugParm  = fmt.Sprintf("{%s}", ProductSlug)
+)

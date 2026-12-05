@@ -11,7 +11,7 @@ type SVC struct {
 func NewService() *SVC {
 	svc := new(SVC)
 
-	svc.ProductService = service.NewProductService(appEnv.repo.ProductRepo)
+	svc.ProductService = service.NewProductService(appEnv.repo.ProductRepo, appEnv.repo.PlatformRepo, appEnv.repo.RegionRepo)
 	svc.CategoryService = service.NewCategoryService(appEnv.repo.CategoryRepo)
 	svc.ProductOffersService = service.NewProductOffersService(appEnv.repo.ProductOffersRepo)
 

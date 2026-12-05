@@ -1,0 +1,184 @@
+import { useState } from "react";
+import { Link, useNavigate } from "react-router";
+import { Icon, type IconName } from "../../components/common/Icon";
+import AsyncState from "../../components/common/AsyncState";
+import { useCart } from "../../hooks/useCart";
+import { MainLayout } from "../../layouts/MainLayout";
+
+const cartBenefits: Array<{ icon: IconName; title: string; description: string }> = [
+  { icon: "lightning", title: "Instant delivery", description: "Get your product right away" },
+  { icon: "shield", title: "Safe payments", description: "Trusted, secure checkout" },
+  { icon: "headset", title: "24/7 support", description: "We're always here to help" },
+  { icon: "trophy", title: "Big deals", description: "Great games at better prices" },
+];
+
+const formatPrice = (value: number) => `€${value.toFixed(2)}`;
+
+export default function CartPage() {
+  const navigate = useNavigate();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const cart = useCart();
+  const { items, selectedItems, totals: summary } = cart;
+
+  const itemCount = items.reduce((total, item) => total + item.quantity, 0);
+  const allSelected = items.length > 0 && items.every((item) => item.selected);
+
+  if ((cart.loading || cart.error) && !items.length) {
+    return (
+      <MainLayout
+        cartCount={0}
+        menuOpen={menuOpen}
+        onCloseMenu={() => setMenuOpen(false)}
+        onOpenMenu={() => setMenuOpen(true)}
+      >
+        <AsyncState
+          type={cart.error ? "error" : "loading"}
+          message={cart.error ?? undefined}
+          onRetry={cart.retry}
+        />
+      </MainLayout>
+    );
+  }
+
+  return (
+    <MainLayout
+      cartCount={itemCount}
+      menuOpen={menuOpen}
+      onCloseMenu={() => setMenuOpen(false)}
+      onOpenMenu={() => setMenuOpen(true)}
+    >
+      <div className="cart-page">
+        {cart.error && <AsyncState type="error" message={cart.error} onRetry={cart.retry} />}
+        <h1>
+          Your Cart <span>({itemCount})</span>
+        </h1>
+
+        <div className="cart-layout">
+          <section className="cart-items-panel" aria-label="Shopping cart items">
+            <div className="cart-selection-bar">
+              <button className="cart-select-action" onClick={() => cart.toggleAll(!allSelected)}>
+                <span className={`cart-checkbox ${allSelected ? "is-selected" : ""}`}>
+                  {allSelected && <Icon name="check" size={16} />}
+                </span>
+                Select all
+              </button>
+              <button className="cart-remove-selected" onClick={cart.removeSelected}>
+                <Icon name="trash" size={19} /> Remove selected
+              </button>
+            </div>
+
+            {items.length ? (
+              <div className="cart-item-list">
+                {items.map((item) => (
+                  <article className="cart-item" key={item.id}>
+                    <button
+                      className={`cart-checkbox ${item.selected ? "is-selected" : ""}`}
+                      onClick={() => cart.toggleItem(item.id)}
+                      aria-label={`${item.selected ? "Deselect" : "Select"} ${item.title}`}
+                    >
+                      {item.selected && <Icon name="check" size={16} />}
+                    </button>
+                    <img src={item.image} alt="" />
+                    <div className="cart-item-copy">
+                      <h2>{item.title}</h2>
+                      <p>
+                        <Icon name="monitor" size={17} /> PC <i /> <Icon name="globe" size={14} />{" "}
+                        Global
+                      </p>
+                      <small>
+                        <Icon name="lightning" size={17} /> Instant Delivery
+                      </small>
+                    </div>
+                    <div className="cart-item-price">
+                      <span>{item.discount}</span>
+                      <strong>{formatPrice(item.price)}</strong>
+                      <del>{formatPrice(item.oldPrice)}</del>
+                    </div>
+                    <div className="cart-quantity" aria-label={`Quantity for ${item.title}`}>
+                      <button
+                        onClick={() => cart.changeQuantity(item.id, -1)}
+                        aria-label={`Decrease ${item.title} quantity`}
+                      >
+                        −
+                      </button>
+                      <b>{item.quantity}</b>
+                      <button
+                        onClick={() => cart.changeQuantity(item.id, 1)}
+                        aria-label={`Increase ${item.title} quantity`}
+                      >
+                        +
+                      </button>
+                    </div>
+                    <button
+                      className="cart-remove-item"
+                      onClick={() => cart.removeItem(item.id)}
+                      aria-label={`Remove ${item.title}`}
+                    >
+                      <Icon name="trash" size={20} />
+                    </button>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div className="cart-empty">
+                <Icon name="cart" size={42} />
+                <h2>Your cart is empty</h2>
+                <Link to="/store">Explore the Store</Link>
+              </div>
+            )}
+          </section>
+
+          <aside className="cart-summary">
+            <h2>Order summary</h2>
+            <dl>
+              <div>
+                <dt>Subtotal ({selectedItems.reduce((sum, item) => sum + item.quantity, 0)})</dt>
+                <dd>{formatPrice(summary.subtotal)}</dd>
+              </div>
+              <div>
+                <dt>Discount</dt>
+                <dd className="cart-discount">−{formatPrice(summary.discount)}</dd>
+              </div>
+              <div className="cart-summary-total">
+                <dt>Total</dt>
+                <dd>{formatPrice(summary.total)}</dd>
+              </div>
+            </dl>
+            <button
+              className="cart-checkout"
+              disabled={!selectedItems.length}
+              onClick={() => navigate("/checkout")}
+            >
+              Proceed to Checkout
+            </button>
+            <button className="cart-paypal" disabled={!selectedItems.length}>
+              Pay with <strong>PayPal</strong>
+            </button>
+            <div className="cart-security">
+              <strong>
+                <Icon name="lock" size={17} /> Secure checkout
+              </strong>
+              <p>Your payment information is protected by industry-standard encryption.</p>
+            </div>
+          </aside>
+        </div>
+
+        <Link className="continue-shopping" to="/store">
+          <Icon name="arrowLeft" size={18} /> Continue shopping
+        </Link>
+
+        <section className="cart-benefits" aria-label="Shopping benefits">
+          {cartBenefits.map((benefit) => (
+            <article key={benefit.title}>
+              <Icon name={benefit.icon} size={31} />
+              <span>
+                <strong>{benefit.title}</strong>
+                <small>{benefit.description}</small>
+              </span>
+            </article>
+          ))}
+        </section>
+      </div>
+    </MainLayout>
+  );
+}

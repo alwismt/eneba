@@ -1,0 +1,45 @@
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "";
+
+export const API_ENDPOINTS = {
+  home: "/home",
+  products: "/products",
+  product: (resourceId: string) => endpoint("/products", resourceId),
+  categories: "/categories",
+  search: "/search",
+  trendingSearches: "/search/trending",
+  login: "/auth/login",
+  register: "/auth/register",
+  forgotPassword: "/auth/forgot-password",
+  resetPassword: "/auth/reset-password",
+  resendVerification: "/auth/resend-verification",
+  session: "/auth/session",
+  logout: "/auth/logout",
+  cart: "/cart",
+  cartItems: "/cart/items",
+  cartItem: (resourceId: string) => endpoint("/cart/items", resourceId),
+  checkout: "/checkout",
+  orders: "/orders",
+  order: (resourceId: string) => endpoint("/orders", resourceId),
+  currentUser: "/users/me",
+} as const;
+
+// Mock mode remains the safe default until a backend contract is available.
+export const USE_MOCK_API = import.meta.env.VITE_USE_MOCK_API !== "false";
+
+export function endpoint(path: string, resourceId?: string) {
+  const normalizedPath = path.replace(/\/+$/, "");
+  return resourceId ? `${normalizedPath}/${encodeURIComponent(resourceId)}` : normalizedPath;
+}
+
+export function withQuery(
+  path: string,
+  values: Record<string, string | number | string[] | undefined>,
+) {
+  const query = new URLSearchParams();
+  Object.entries(values).forEach(([key, value]) => {
+    if (Array.isArray(value)) value.forEach((item) => query.append(key, item));
+    else if (value !== undefined) query.set(key, String(value));
+  });
+  const serialized = query.toString();
+  return serialized ? `${path}?${serialized}` : path;
+}

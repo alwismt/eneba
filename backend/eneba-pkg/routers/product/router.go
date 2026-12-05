@@ -23,4 +23,12 @@ func Register(r chi.Router) {
 		r.Method(http.MethodGet, "/"+params.ProductSlugParm+"/offers", handlers.ProductHandler(c.GetProductOffers))
 
 	})
+
+	r.Route("/catalogs", func(r chi.Router) {
+		// swagger:route GET /api/v1/catalogs/platforms Catalog GetPlatforms
+		r.Get("/platforms", c.GetPlatforms)
+
+		// swagger:route GET /api/v1/catalogs/regions Catalog Regions
+		r.Get("/regions", c.GetRegions)
+	})
 }

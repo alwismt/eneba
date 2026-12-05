@@ -1,0 +1,63 @@
+import { Link, useNavigate } from "react-router";
+import type { Product } from "../../types/marketplace";
+import { getProductPath } from "../../utils/productRoutes";
+import { Icon } from "../common/Icon";
+
+interface ProductCardProps {
+  product: Product;
+  onAdd: (product: Product) => void;
+  onWish: () => void;
+}
+
+export function ProductCard({ product, onAdd, onWish }: ProductCardProps) {
+  const navigate = useNavigate();
+
+  return (
+    <article className="product-card">
+      <Link
+        className="product-card-link"
+        to={getProductPath(product)}
+        aria-label={`View ${product.title}`}
+      />
+      <div className="product-image">
+        <img src={product.image} alt={product.title} />
+        <span>{product.discount}</span>
+      </div>
+      <div className="product-copy">
+        <h3>{product.title}</h3>
+        <p>
+          PC <i>•</i> {product.platform}
+        </p>
+      </div>
+      <button
+        className="wish mobile-only"
+        onClick={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          onWish();
+        }}
+        aria-label={`Add ${product.title} to wishlist`}
+      >
+        <Icon name="heart" />
+      </button>
+      <div className="product-card-footer">
+        <div className="prices">
+          <del>{product.oldPrice}</del>
+          <strong>{product.price}</strong>
+        </div>
+        <button
+          className="add-cart"
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            onAdd(product);
+            navigate("/cart");
+          }}
+          aria-label={`Add ${product.title} to cart`}
+        >
+          <Icon name="cart" size={21} />
+        </button>
+      </div>
+    </article>
+  );
+}

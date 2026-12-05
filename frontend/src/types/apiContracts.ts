@@ -63,16 +63,74 @@ export interface ProductListResponseDto {
   totalPages: number;
 }
 
-export interface ProductListQueryDto {
-  page?: number;
-  pageSize?: number;
-  query?: string;
-  sort?: string;
-  category?: string;
-  platforms?: string[];
-  regions?: string[];
-  productTypes?: string[];
-  genres?: string[];
+export interface BackendProductOfferDto {
+  id: string;
+  productId: string;
+  vendorId: string;
+  platformId: string;
+  regionId: string;
+  price: number | string;
+  currency: string;
+  status?: string;
+  platform?: { id: string; name: string } | null;
+  region?: { id: string; name: string; code: string } | null;
+}
+
+export interface BackendProductDto {
+  id: string;
+  name: string;
+  slug: string;
+  productType: "game" | "gift_card" | "subscription" | string;
+  categoryId: string;
+  description?: string | null;
+  thumbnail?: string | null;
+  releaseDate?: string | null;
+  productOffer?: BackendProductOfferDto | null;
+}
+
+export interface BackendPaginationDto {
+  page: number;
+  limit: number;
+  totalItems: number;
+  totalPages: number;
+  hasNext: boolean;
+  hasPrevious: boolean;
+}
+
+export interface BackendProductListResponseDto {
+  data: BackendProductDto[];
+  pagination: BackendPaginationDto;
+}
+
+export interface BackendProductListRequestDto {
+  filters?: {
+    product_types?: string[];
+    platform?: string;
+    region?: string;
+  };
+  pagination: { page: number; limit: number };
+  sort: { by: "created_at" | "name"; order: "asc" | "desc" };
+}
+
+export interface BackendCategoryDto {
+  id: string;
+  name: string;
+  slug: string;
+  parentId?: string;
+  children?: BackendCategoryDto[];
+}
+
+export interface BackendPlatformDto {
+  id: string;
+  name: string;
+  count: number;
+}
+
+export interface BackendRegionDto {
+  id: string;
+  name: string;
+  code: string;
+  count: number;
 }
 
 export interface SearchResponseDto {

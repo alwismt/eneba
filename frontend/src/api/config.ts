@@ -1,10 +1,17 @@
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "";
+export const IMAGE_BASE_URL = import.meta.env.VITE_IMAGE_BASE_URL ?? "";
+export const USE_BACKEND_STORE = import.meta.env.VITE_USE_BACKEND_STORE !== "false";
 
 export const API_ENDPOINTS = {
   home: "/home",
-  products: "/products",
+  products: "/products/",
   product: (resourceId: string) => endpoint("/products", resourceId),
-  categories: "/categories",
+  productOffers: (resourceId: string) => endpoint("/products", resourceId) + "/offers",
+  categories: "/categories/",
+  category: (slug: string) => endpoint("/categories/slug", slug),
+  categoryProducts: (slug: string) => `${endpoint("/categories/slug", slug)}/products`,
+  platforms: "/catalogs/platforms",
+  regions: "/catalogs/regions",
   search: "/search",
   trendingSearches: "/search/trending",
   login: "/auth/login",

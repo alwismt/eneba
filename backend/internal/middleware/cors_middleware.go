@@ -11,8 +11,8 @@ import (
 
 var (
 	defaultAllowedOrigins = []string{
-		"https://eneba.alwis.dev",
-		"https://enebadev.alwis.dev",
+		"https://eneba.alwiz.tech",
+		"https://enebadev.alwiz.tech",
 		"http://localhost:3000",
 	}
 

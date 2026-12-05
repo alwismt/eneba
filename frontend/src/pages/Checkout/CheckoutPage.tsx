@@ -43,7 +43,6 @@ export default function CheckoutPage() {
     return (
       <MainLayout
         authenticatedUser={{ initials: "WA", name: "Alwis" }}
-        cartCount={0}
         menuOpen={menuOpen}
         onCloseMenu={() => setMenuOpen(false)}
         onOpenMenu={() => setMenuOpen(true)}
@@ -60,7 +59,6 @@ export default function CheckoutPage() {
   return (
     <MainLayout
       authenticatedUser={{ initials: "WA", name: "Alwis" }}
-      cartCount={3}
       menuOpen={menuOpen}
       onCloseMenu={() => setMenuOpen(false)}
       onOpenMenu={() => setMenuOpen(true)}

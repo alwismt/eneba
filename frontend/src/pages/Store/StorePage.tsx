@@ -1,100 +1,250 @@
-import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import AsyncState from "../../components/common/AsyncState";
 import { Icon } from "../../components/common/Icon";
-import { MainLayout } from "../../layouts/MainLayout";
-import { useProducts } from "../../hooks/useCatalog";
+import { USE_BACKEND_STORE } from "../../api/config";
+import {
+  useProducts,
+  useStoreCategory,
+  useStorePlatforms,
+  useStoreRegions,
+} from "../../hooks/useCatalog";
 import { useCartActions } from "../../hooks/useCart";
+import { MainLayout } from "../../layouts/MainLayout";
+import type {
+  ProductListRequest,
+  ProductListResponse,
+  StoreSortBy,
+  StoreSortOrder,
+} from "../../types/catalog";
+import type { Product } from "../../types/marketplace";
 import { StoreFilters, type StoreFilterState } from "./components/StoreFilters";
 import { StoreProductGrid } from "./components/StoreProductGrid";
 
 const initialFilters: StoreFilterState = {
-  platforms: ["PC"],
-  regions: ["Global"],
-  productTypes: ["Game"],
-  genres: [],
+  platform: "",
+  region: "",
+  productTypes: [],
+};
+
+const productTypeLabels: Record<string, string> = {
+  game: "Games",
+  gift_card: "Gift Cards",
+  subscription: "Subscriptions",
+};
+
+const sortOptions: Record<string, { by: StoreSortBy; order: StoreSortOrder }> = {
+  newest: { by: "created_at", order: "desc" },
+  "name-asc": { by: "name", order: "asc" },
+  "name-desc": { by: "name", order: "desc" },
 };
 
 export default function StorePage() {
+  const navigate = useNavigate();
+  const { categorySlug } = useParams();
   const [searchParams] = useSearchParams();
+  const searchQuery = searchParams.get("q")?.trim() ?? "";
   const [menuOpen, setMenuOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
-  const [cartCount, setCartCount] = useState(3);
   const [filters, setFilters] = useState<StoreFilterState>(initialFilters);
-  const [sort, setSort] = useState("Popularity");
+  const [sort, setSort] = useState("newest");
   const [page, setPage] = useState(1);
+  const [isMobile, setIsMobile] = useState(false);
+  const queryClient = useQueryClient();
   const cart = useCartActions();
-  const products = useProducts({
-    category: searchParams.get("category") ?? undefined,
-    query: searchParams.get("q") ?? undefined,
-    sort,
-    filters,
+  const platforms = useStorePlatforms();
+  const regions = useStoreRegions();
+  const category = useStoreCategory(categorySlug);
+
+  const regionCode = regions.data?.find(
+    (region) => region.value === filters.region || region.label === filters.region,
+  )?.value;
+  const productRequest: ProductListRequest = {
+    category: categorySlug,
     page,
-  });
-
-  const displayedProducts = useMemo(
-    () =>
-      sort === "Price: Low to high"
-        ? [...(products.data?.items ?? [])].sort(
-            (a, b) =>
-              Number(a.price.replace(/[^\d.]/g, "")) - Number(b.price.replace(/[^\d.]/g, "")),
-          )
-        : (products.data?.items ?? []),
-    [products.data, sort],
-  );
-
-  const toggleFilter = (group: keyof StoreFilterState, value: string) => {
-    setFilters((current) => ({
-      ...current,
-      [group]: current[group].includes(value)
-        ? current[group].filter((item) => item !== value)
-        : [...current[group], value],
-    }));
+    pageSize: 20,
+    filters: {
+      platform: filters.platform || undefined,
+      region: regionCode,
+      productTypes: filters.productTypes,
+    },
+    sort: sortOptions[sort],
   };
+  const catalogsError = platforms.error ?? regions.error;
+  const showSearchUnavailable = USE_BACKEND_STORE && Boolean(searchQuery);
+  const products = useProducts(productRequest, !showSearchUnavailable);
+  const isCategoryPage = Boolean(categorySlug);
 
-  const clearFilters = () =>
-    setFilters({ platforms: [], regions: [], productTypes: [], genres: [] });
+  useEffect(() => {
+    setPage(1);
+  }, [categorySlug, searchQuery]);
 
-  const chips = [
-    ...filters.regions,
-    ...filters.platforms,
-    ...filters.productTypes,
-    ...(filters.genres.length ? ["More"] : []),
+  useEffect(() => {
+    if (!platforms.data || !regions.data) return;
+    const platformOptions = platforms.data;
+    const regionOptions = regions.data;
+
+    setFilters((current) => {
+      const platform = platformOptions.find(
+        (option) => option.value === current.platform || option.label === current.platform,
+      );
+      const region = regionOptions.find(
+        (option) => option.value === current.region || option.label === current.region,
+      );
+
+      return {
+        ...current,
+        platform: current.platform && platform ? platform.value : "",
+        region: current.region && region ? region.value : "",
+      };
+    });
+  }, [platforms.data, regions.data]);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(max-width: 900px)");
+    const updateViewport = () => setIsMobile(mediaQuery.matches);
+    updateViewport();
+    mediaQuery.addEventListener("change", updateViewport);
+    return () => mediaQuery.removeEventListener("change", updateViewport);
+  }, []);
+
+  const displayedProducts = useMemo(() => {
+    const platformOptions = platforms.data ?? [];
+    const pageItems =
+      isMobile && USE_BACKEND_STORE
+        ? Array.from({ length: page }, (_, index) => {
+            const pageRequest = { ...productRequest, page: index + 1 };
+            return (
+              queryClient.getQueryData<ProductListResponse>(["store", "products", pageRequest])
+                ?.items ?? []
+            );
+          }).flat()
+        : (products.data?.items ?? []);
+
+    return pageItems.map((product) => {
+      if (!product.platformId) return product;
+      const selectedPlatform = platformOptions.find(
+        (option) => option.id === product.platformId || option.value === product.platformId,
+      );
+      return selectedPlatform ? { ...product, platform: selectedPlatform.label } : product;
+    });
+  }, [isMobile, page, productRequest, products.data, platforms.data, queryClient]);
+
+  const filterChips = [
+    ...(filters.region
+      ? [
+          {
+            key: "region" as const,
+            value: filters.region,
+            label:
+              regions.data?.find(
+                (option) => option.value === filters.region || option.label === filters.region,
+              )?.label ?? filters.region,
+          },
+        ]
+      : []),
+    ...(filters.platform
+      ? [
+          {
+            key: "platform" as const,
+            value: filters.platform,
+            label:
+              platforms.data?.find((option) => option.value === filters.platform)?.label ??
+              filters.platform,
+          },
+        ]
+      : []),
+    ...filters.productTypes.map((value) => ({
+      key: "productTypes" as const,
+      value,
+      label: productTypeLabels[value] ?? value,
+    })),
   ];
 
-  const removeChip = (chip: string) => {
-    const group = (Object.keys(filters) as Array<keyof StoreFilterState>).find((key) =>
-      filters[key].includes(chip),
-    );
-    if (group) toggleFilter(group, chip);
+  const changeFilter = (group: keyof StoreFilterState, value: string) => {
+    setPage(1);
+    setFilters((current) => {
+      if (group === "productTypes") {
+        const values = current.productTypes.includes(value)
+          ? current.productTypes.filter((item) => item !== value)
+          : [...current.productTypes, value];
+        return { ...current, productTypes: values };
+      }
+      return { ...current, [group]: current[group] === value ? "" : value };
+    });
   };
+
+  const clearFilters = () => {
+    setPage(1);
+    setFilters({ platform: "", region: "", productTypes: [] });
+  };
+
+  const removeChip = (key: keyof StoreFilterState, value: string) => {
+    if (key === "productTypes") {
+      setPage(1);
+      setFilters((current) => ({
+        ...current,
+        productTypes: current.productTypes.filter((item) => item !== value),
+      }));
+      return;
+    }
+    setPage(1);
+    setFilters((current) => ({ ...current, [key]: "" }));
+  };
+
+  const updateSort = (value: string) => {
+    setPage(1);
+    setSort(value);
+  };
+
+  const backToShop = () => {
+    setFilters(initialFilters);
+    setSort("newest");
+    setPage(1);
+    setFilterOpen(false);
+    navigate("/store");
+  };
+
+  const totalPages = products.data?.totalPages ?? 0;
+  const hasPrevious = products.data?.hasPrevious ?? page > 1;
+  const hasNext = products.data?.hasNext ?? page < totalPages;
+  const visiblePages = useMemo(() => {
+    if (!totalPages) return [];
+    const start = Math.max(1, Math.min(page - 2, totalPages - 4));
+    const end = Math.min(totalPages, start + 4);
+    return Array.from({ length: end - start + 1 }, (_, index) => start + index);
+  }, [page, totalPages]);
 
   return (
     <MainLayout
-      cartCount={cartCount}
       menuOpen={menuOpen}
       onCloseMenu={() => setMenuOpen(false)}
       onOpenMenu={() => setMenuOpen(true)}
     >
       <div className="store-page">
         <div className="store-intro">
-          <h1>Games, Gift Cards, Top-Ups &amp; More | Best Deals</h1>
+          <h1>{category.data?.name ?? "Games, Gift Cards, Top-Ups & More | Best Deals"}</h1>
         </div>
 
         <div className="store-mobile-controls mobile-only">
-          <button onClick={() => setFilterOpen(true)}>
+          <button onClick={() => setFilterOpen(true)} disabled={isCategoryPage}>
             <Icon name="filter" size={20} />
             Filters
-            <b>{chips.length}</b>
+            <b>{filterChips.length}</b>
           </button>
           <label>
             <Icon name="sort" size={22} />
             <span>
               <small>Sort by</small>
-              <select value={sort} onChange={(event) => setSort(event.target.value)}>
-                <option>Popularity</option>
-                <option>Price: Low to high</option>
-                <option>Newest</option>
+              <select
+                value={sort}
+                disabled={isCategoryPage}
+                onChange={(event) => updateSort(event.target.value)}
+              >
+                <option value="newest">Newest</option>
+                <option value="name-asc">Name A–Z</option>
+                <option value="name-desc">Name Z–A</option>
               </select>
             </span>
           </label>
@@ -103,8 +253,11 @@ export default function StorePage() {
         <div className="store-layout">
           <StoreFilters
             filters={filters}
+            platforms={platforms.data ?? []}
+            regions={regions.data ?? []}
+            disabled={isCategoryPage}
             mobileOpen={filterOpen}
-            onChange={toggleFilter}
+            onChange={changeFilter}
             onClear={clearFilters}
             onClose={() => setFilterOpen(false)}
           />
@@ -113,72 +266,94 @@ export default function StorePage() {
               <strong>{(products.data?.totalItems ?? 0).toLocaleString()} results</strong>
               <label className="desktop-only">
                 Sort by:
-                <select value={sort} onChange={(event) => setSort(event.target.value)}>
-                  <option>Popularity</option>
-                  <option>Price: Low to high</option>
-                  <option>Newest</option>
+                <select
+                  value={sort}
+                  disabled={isCategoryPage}
+                  onChange={(event) => updateSort(event.target.value)}
+                >
+                  <option value="newest">Newest</option>
+                  <option value="name-asc">Name A–Z</option>
+                  <option value="name-desc">Name Z–A</option>
                 </select>
               </label>
             </div>
             <div className="active-filters">
-              {chips.map((chip) => (
-                <button key={chip} onClick={() => removeChip(chip)}>
-                  {chip} <Icon name="close" size={13} />
+              {filterChips.map((chip) => (
+                <button
+                  key={`${chip.key}-${chip.value}`}
+                  disabled={isCategoryPage}
+                  onClick={() => removeChip(chip.key, chip.value)}
+                >
+                  {chip.label} <Icon name="close" size={13} />
                 </button>
               ))}
-              {filters.platforms.length + filters.regions.length + filters.productTypes.length >
-                0 && (
-                <button className="clear-active" onClick={clearFilters}>
+              {filterChips.length > 0 && (
+                <button className="clear-active" onClick={clearFilters} disabled={isCategoryPage}>
                   Clear all
                 </button>
               )}
             </div>
-            {products.loading && !products.data ? (
+            {catalogsError && (
+              <AsyncState
+                type="error"
+                message={`Filters could not be loaded: ${catalogsError.message}`}
+                onRetry={() => {
+                  void platforms.refetch();
+                  void regions.refetch();
+                }}
+              />
+            )}
+            {showSearchUnavailable ? (
+              <AsyncState type="empty" message="Search is not available in the catalog API yet." />
+            ) : products.isPending ? (
               <AsyncState type="loading" />
             ) : products.error && !products.data ? (
-              <AsyncState type="error" message={products.error} onRetry={products.retry} />
+              <div className="store-error-state" role="status">
+                <h2>No products found</h2>
+                <p>We couldn’t load products for this selection.</p>
+                <button onClick={backToShop}>Back to shop</button>
+              </div>
             ) : displayedProducts.length ? (
               <StoreProductGrid
                 products={displayedProducts}
-                onAdd={(product) => {
-                  void cart.addProduct(product);
-                  setCartCount((n) => n + 1);
-                }}
+                onAdd={cart.addProduct}
+                hasNext={hasNext}
+                onNextPage={() => setPage((current) => current + 1)}
               />
             ) : (
               <AsyncState type="empty" message="No products match these filters." />
             )}
-            <nav className="desktop-only pagination" aria-label="Pagination">
-              <button
-                aria-label="Previous page"
-                disabled={page === 1}
-                onClick={() => setPage((current) => Math.max(1, current - 1))}
-              >
-                <Icon name="chevronRight" size={17} />
-              </button>
-              {[1, 2, 3, 4, 5].map((pageNumber) => (
+            {products.data && (
+              <nav className="desktop-only pagination" aria-label="Pagination">
                 <button
-                  className={pageNumber === page ? "active" : ""}
-                  key={pageNumber}
-                  onClick={() => setPage(pageNumber)}
+                  aria-label="Previous page"
+                  disabled={!hasPrevious}
+                  onClick={() => setPage((current) => Math.max(1, current - 1))}
                 >
-                  {pageNumber}
+                  <Icon name="chevronRight" size={17} />
                 </button>
-              ))}
-              <span>…</span>
-              <button onClick={() => setPage(products.data?.totalPages ?? 144)}>
-                {products.data?.totalPages ?? 144}
-              </button>
-              <button
-                aria-label="Next page"
-                disabled={page === (products.data?.totalPages ?? 144)}
-                onClick={() =>
-                  setPage((current) => Math.min(products.data?.totalPages ?? 144, current + 1))
-                }
-              >
-                <Icon name="chevronRight" size={17} />
-              </button>
-            </nav>
+                {visiblePages.map((pageNumber) => (
+                  <button
+                    className={pageNumber === page ? "active" : ""}
+                    key={pageNumber}
+                    onClick={() => setPage(pageNumber)}
+                  >
+                    {pageNumber}
+                  </button>
+                ))}
+                {totalPages > 5 && page < totalPages - 2 && <span>…</span>}
+                {totalPages > 5 && !visiblePages.includes(totalPages) && (
+                  <button onClick={() => setPage(totalPages)}>{totalPages}</button>
+                )}
+                <button
+                  aria-label="Next page"
+                  disabled={!hasNext}
+                  onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+                >
+                  <Icon name="chevronRight" size={17} />
+                </button>
+              </nav>
+            )}
           </section>
         </div>
       </div>

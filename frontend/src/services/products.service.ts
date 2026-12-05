@@ -1,12 +1,16 @@
 import { apiClient } from "../api/client";
-import { API_ENDPOINTS, USE_MOCK_API, withQuery } from "../api/config";
+import { API_ENDPOINTS, USE_BACKEND_STORE, USE_MOCK_API } from "../api/config";
 import { mockProductDetails, mockProductList, resolveMock } from "../data/mockApi";
 import {
-  mapProductDetails,
-  mapProductListRequest,
-  mapProductListResponse,
+  mapBackendProductListRequest,
+  mapBackendProductListResponse,
+  mapBackendProductDetails,
 } from "../mappers/apiMappers";
-import type { ProductDetailsDto, ProductListResponseDto } from "../types/apiContracts";
+import type {
+  BackendProductDto,
+  BackendProductListResponseDto,
+  BackendProductOfferDto,
+} from "../types/apiContracts";
 import type { ServiceOptions } from "../types/api";
 import type { ProductListRequest, ProductListResponse } from "../types/catalog";
 import type { ProductDetails } from "../types/marketplace";
@@ -16,19 +20,31 @@ export const productsService = {
     request: ProductListRequest = {},
     options: ServiceOptions = {},
   ): Promise<ProductListResponse> {
-    if (USE_MOCK_API) return resolveMock(mockProductList);
+    if (!USE_BACKEND_STORE) return resolveMock(mockProductList);
 
-    const query = mapProductListRequest(request);
-    const dto = await apiClient.get<ProductListResponseDto>(
-      withQuery(API_ENDPOINTS.products, { ...query }),
+    if (request.category) {
+      const dto = await apiClient.query<BackendProductListResponseDto>(
+        API_ENDPOINTS.categoryProducts(request.category),
+        { page: request.page ?? 1, limit: request.pageSize ?? 20 },
+        options,
+      );
+      return mapBackendProductListResponse(dto);
+    }
+
+    const dto = await apiClient.query<BackendProductListResponseDto>(
+      API_ENDPOINTS.products,
+      mapBackendProductListRequest(request),
       options,
     );
-    return mapProductListResponse(dto);
+    return mapBackendProductListResponse(dto);
   },
   async getBySlug(slug: string, options: ServiceOptions = {}): Promise<ProductDetails> {
-    if (USE_MOCK_API) return resolveMock(mockProductDetails);
+    if (!USE_BACKEND_STORE && USE_MOCK_API) return resolveMock(mockProductDetails);
 
-    const dto = await apiClient.get<ProductDetailsDto>(API_ENDPOINTS.product(slug), options);
-    return mapProductDetails(dto);
+    const [product, offers] = await Promise.all([
+      apiClient.get<BackendProductDto>(API_ENDPOINTS.product(slug), options),
+      apiClient.get<BackendProductOfferDto[]>(API_ENDPOINTS.productOffers(slug), options),
+    ]);
+    return mapBackendProductDetails(product, offers);
   },
 };

@@ -9,7 +9,6 @@ interface MainLayoutProps {
     initials: string;
     name: string;
   };
-  cartCount: number;
   children: ReactNode;
   menuOpen: boolean;
   onCloseMenu: () => void;
@@ -18,7 +17,6 @@ interface MainLayoutProps {
 
 export function MainLayout({
   authenticatedUser,
-  cartCount,
   children,
   menuOpen,
   onCloseMenu,
@@ -28,15 +26,10 @@ export function MainLayout({
 
   return (
     <div className="app-shell">
-      <Header
-        authenticatedUser={authenticatedUser}
-        cartCount={cartCount}
-        menuOpen={menuOpen}
-        onOpenMenu={onOpenMenu}
-      />
+      <Header authenticatedUser={authenticatedUser} menuOpen={menuOpen} onOpenMenu={onOpenMenu} />
       <main>{children}</main>
       <Footer />
-      <HamburgerMenu cartCount={cartCount} open={menuOpen} onClose={onCloseMenu} />
+      <HamburgerMenu open={menuOpen} onClose={onCloseMenu} />
     </div>
   );
 }

@@ -1,78 +1,51 @@
 import { Icon } from "../../../components/common/Icon";
+import type { StoreCatalogOption } from "../../../types/catalog";
 
 export interface StoreFilterState {
-  platforms: string[];
-  regions: string[];
+  platform: string;
+  region: string;
   productTypes: string[];
-  genres: string[];
 }
+
+type StoreFilterKey = keyof StoreFilterState;
 
 interface StoreFiltersProps {
   filters: StoreFilterState;
+  platforms: StoreCatalogOption[];
+  regions: StoreCatalogOption[];
+  disabled?: boolean;
   mobileOpen: boolean;
-  onChange: (group: keyof StoreFilterState, value: string) => void;
+  onChange: (group: StoreFilterKey, value: string) => void;
   onClear: () => void;
   onClose: () => void;
 }
 
-const sections: Array<{
-  key: keyof StoreFilterState;
-  title: string;
-  options: Array<[string, string]>;
-  showMore?: boolean;
-}> = [
-  {
-    key: "platforms",
-    title: "Platform",
-    options: [
-      ["PC", "12,480"],
-      ["PlayStation", "8,932"],
-      ["Xbox", "7,406"],
-      ["Nintendo", "3,284"],
-    ],
-  },
-  {
-    key: "regions",
-    title: "Region",
-    options: [
-      ["Global", "18,230"],
-      ["Europe", "6,981"],
-      ["United States", "4,203"],
-      ["United Kingdom", "2,389"],
-    ],
-    showMore: true,
-  },
-  {
-    key: "productTypes",
-    title: "Product type",
-    options: [
-      ["Game", "24,108"],
-      ["DLC", "6,340"],
-      ["Game Card", "1,204"],
-      ["Subscription", "1,098"],
-    ],
-  },
-  {
-    key: "genres",
-    title: "Genre",
-    options: [
-      ["Action", "8,923"],
-      ["Adventure", "4,291"],
-      ["RPG", "3,987"],
-      ["Simulation", "2,410"],
-      ["Sports", "2,306"],
-    ],
-    showMore: true,
-  },
+const productTypeOptions: StoreCatalogOption[] = [
+  { id: "game", value: "game", label: "Games", count: 0 },
+  { id: "gift_card", value: "gift_card", label: "Gift Cards", count: 0 },
+  { id: "subscription", value: "subscription", label: "Subscriptions", count: 0 },
 ];
 
 export function StoreFilters({
   filters,
+  platforms,
+  regions,
+  disabled = false,
   mobileOpen,
   onChange,
   onClear,
   onClose,
 }: StoreFiltersProps) {
+  const sections: Array<{
+    key: StoreFilterKey;
+    title: string;
+    options: StoreCatalogOption[];
+  }> = [
+    { key: "platform", title: "Platform", options: platforms },
+    { key: "region", title: "Region", options: regions },
+    { key: "productTypes", title: "Product type", options: productTypeOptions },
+  ];
+
   return (
     <>
       <button
@@ -86,70 +59,49 @@ export function StoreFilters({
       >
         <div className="filter-heading">
           <h2>Filters</h2>
-          <button onClick={onClear}>Clear all</button>
+          <button onClick={onClear} disabled={disabled}>
+            Clear all
+          </button>
           <button className="filter-close" onClick={onClose} aria-label="Close filters">
             <Icon name="close" size={21} />
           </button>
         </div>
-        {sections.slice(0, 2).map((section) => (
-          <FilterSection
-            key={section.key}
-            section={section}
-            filters={filters}
-            onChange={onChange}
-          />
-        ))}
-        {sections.slice(2).map((section) => (
-          <FilterSection
-            key={section.key}
-            section={section}
-            filters={filters}
-            onChange={onChange}
-          />
+        {sections.map((section) => (
+          <section className="filter-section" key={section.key}>
+            <div className="filter-title">
+              <strong>{section.title}</strong>
+              <Icon name="chevronDown" size={16} />
+            </div>
+            <div className="filter-options">
+              {section.options.map((option) => {
+                const checked =
+                  section.key === "productTypes"
+                    ? filters.productTypes.includes(option.value)
+                    : filters[section.key] === option.value ||
+                      filters[section.key] === option.label;
+
+                return (
+                  <label key={option.id}>
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      disabled={disabled}
+                      onChange={() => onChange(section.key, option.value)}
+                    />
+                    <span className="checkmark" />
+                    <span>
+                      {option.label} {option.count > 0 && <small>({option.count})</small>}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </section>
         ))}
         <button className="apply-filters" onClick={onClose}>
-          Show 28,750 results
+          Show results
         </button>
       </aside>
     </>
-  );
-}
-
-function FilterSection({
-  section,
-  filters,
-  onChange,
-}: {
-  section: (typeof sections)[number];
-  filters: StoreFilterState;
-  onChange: (group: keyof StoreFilterState, value: string) => void;
-}) {
-  return (
-    <section className="filter-section">
-      <div className="filter-title">
-        <strong>{section.title}</strong>
-        <Icon name="chevronDown" size={16} />
-      </div>
-      <div className="filter-options">
-        {section.options.map(([label, count]) => (
-          <label key={label}>
-            <input
-              type="checkbox"
-              checked={filters[section.key].includes(label)}
-              onChange={() => onChange(section.key, label)}
-            />
-            <span className="checkmark" />
-            <span>
-              {label} <small>({count})</small>
-            </span>
-          </label>
-        ))}
-      </div>
-      {section.showMore && (
-        <button className="show-more-filter">
-          Show more <Icon name="chevronDown" size={13} />
-        </button>
-      )}
-    </section>
   );
 }

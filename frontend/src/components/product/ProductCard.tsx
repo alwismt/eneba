@@ -20,13 +20,19 @@ export function ProductCard({ product, onAdd, onWish }: ProductCardProps) {
         aria-label={`View ${product.title}`}
       />
       <div className="product-image">
-        <img src={product.image} alt={product.title} />
-        <span>{product.discount}</span>
+        {product.image && <img src={product.image} alt={product.title} />}
+        {product.discount && <span>{product.discount}</span>}
       </div>
       <div className="product-copy">
         <h3>{product.title}</h3>
         <p>
-          PC <i>•</i> {product.platform}
+          {product.platform ? (
+            <>
+              PC <i>•</i> {product.platform}
+            </>
+          ) : (
+            productTypeLabel(product.productType)
+          )}
         </p>
       </div>
       <button
@@ -42,14 +48,16 @@ export function ProductCard({ product, onAdd, onWish }: ProductCardProps) {
       </button>
       <div className="product-card-footer">
         <div className="prices">
-          <del>{product.oldPrice}</del>
-          <strong>{product.price}</strong>
+          {product.oldPrice && <del>{product.oldPrice}</del>}
+          {product.price && <strong>{product.price}</strong>}
         </div>
         <button
           className="add-cart"
+          disabled={product.canAddToCart === false}
           onClick={(event) => {
             event.preventDefault();
             event.stopPropagation();
+            if (product.canAddToCart === false) return;
             onAdd(product);
             navigate("/cart");
           }}
@@ -60,4 +68,17 @@ export function ProductCard({ product, onAdd, onWish }: ProductCardProps) {
       </div>
     </article>
   );
+}
+
+function productTypeLabel(productType?: string) {
+  switch (productType) {
+    case "game":
+      return "Game";
+    case "gift_card":
+      return "Gift card";
+    case "subscription":
+      return "Subscription";
+    default:
+      return "Digital product";
+  }
 }

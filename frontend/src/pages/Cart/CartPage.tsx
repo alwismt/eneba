@@ -26,7 +26,6 @@ export default function CartPage() {
   if ((cart.loading || cart.error) && !items.length) {
     return (
       <MainLayout
-        cartCount={0}
         menuOpen={menuOpen}
         onCloseMenu={() => setMenuOpen(false)}
         onOpenMenu={() => setMenuOpen(true)}
@@ -42,7 +41,6 @@ export default function CartPage() {
 
   return (
     <MainLayout
-      cartCount={itemCount}
       menuOpen={menuOpen}
       onCloseMenu={() => setMenuOpen(false)}
       onOpenMenu={() => setMenuOpen(true)}

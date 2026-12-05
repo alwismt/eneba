@@ -1,5 +1,9 @@
 export interface CartItem {
   id: string;
+  offerId?: string;
+  currency?: string;
+  platform?: string;
+  region?: string;
   title: string;
   image: string;
   discount: string;

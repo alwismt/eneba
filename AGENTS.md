@@ -1,10 +1,18 @@
-# Codex Rules for Eneba
-
 ## Project Overview
-This is a large-scale enterprise application with:
-- **Frontend**: React/TypeScript with MobX state management, Vite build system
-- **Backend**: Go services with PostgreSQL database
-- **Architecture**: Microservices with AWS integration
+
+This is a large-scale, multi-vendor digital marketplace application with:
+
+- **Frontend:** React, TypeScript, Zustand for client-side state management, TanStack Query for server-state management and API integration, and Vite as the build system.
+- **Backend:** Go services with PostgreSQL database.
+- **Architecture:** Microservices with AWS integration.
+
+## State Management
+
+- Use **Zustand** for global client-side state, including shopping cart, wishlist, selected currency, and UI preferences.
+- Use **TanStack Query** for backend API communication, server-state caching, loading states, error handling, refetching, and cache invalidation.
+- Use React `useState` and `useReducer` for component-specific state.
+- Do not duplicate server data in Zustand when it is already managed by TanStack Query.
+- Keep API request logic separate from Zustand stores.
 
 ## Code Style & Standards
 

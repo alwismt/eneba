@@ -2,20 +2,38 @@ import type { PaginatedResponse, PaginationParams } from "./api";
 import type { Product } from "./marketplace";
 
 export interface ProductFilters {
-  platforms?: string[];
-  regions?: string[];
+  platform?: string;
+  region?: string;
   productTypes?: string[];
-  genres?: string[];
 }
 
+export type StoreSortBy = "created_at" | "name";
+export type StoreSortOrder = "asc" | "desc";
+
 export interface ProductListRequest extends PaginationParams {
-  query?: string;
-  sort?: string;
+  sort?: { by: StoreSortBy; order: StoreSortOrder };
   filters?: ProductFilters;
   category?: string;
 }
 
-export type ProductListResponse = PaginatedResponse<Product>;
+export interface ProductListResponse extends PaginatedResponse<Product> {
+  hasNext?: boolean;
+  hasPrevious?: boolean;
+}
+
+export interface StoreCatalogOption {
+  id: string;
+  value: string;
+  label: string;
+  count: number;
+}
+
+export interface StoreCategory {
+  id: string;
+  slug: string;
+  name: string;
+  children: StoreCategory[];
+}
 
 export interface SearchRequest {
   query: string;

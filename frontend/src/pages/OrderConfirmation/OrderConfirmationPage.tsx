@@ -46,7 +46,6 @@ export default function OrderConfirmationPage() {
     return (
       <MainLayout
         authenticatedUser={{ initials: "WA", name: "Alwis" }}
-        cartCount={3}
         menuOpen={menuOpen}
         onCloseMenu={() => setMenuOpen(false)}
         onOpenMenu={() => setMenuOpen(true)}
@@ -64,7 +63,6 @@ export default function OrderConfirmationPage() {
   return (
     <MainLayout
       authenticatedUser={{ initials: "WA", name: "Alwis" }}
-      cartCount={3}
       menuOpen={menuOpen}
       onCloseMenu={() => setMenuOpen(false)}
       onOpenMenu={() => setMenuOpen(true)}

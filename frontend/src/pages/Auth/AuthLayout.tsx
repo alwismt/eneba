@@ -13,9 +13,9 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
 
   return (
     <div className="app-shell auth-shell">
-      <Header cartCount={0} menuOpen={menuOpen} onOpenMenu={() => setMenuOpen(true)} />
+      <Header menuOpen={menuOpen} onOpenMenu={() => setMenuOpen(true)} />
       <main className="auth-main">{children}</main>
-      <HamburgerMenu cartCount={0} open={menuOpen} onClose={() => setMenuOpen(false)} />
+      <HamburgerMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
     </div>
   );
 }

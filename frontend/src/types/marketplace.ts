@@ -2,12 +2,21 @@ import type { IconName } from "../components/common/Icon";
 
 export interface Product {
   id?: string;
+  slug?: string;
   title: string;
   platform: string;
-  oldPrice: string;
-  price: string;
-  discount: string;
+  productType?: string;
+  oldPrice?: string;
+  price?: string;
+  priceValue?: number;
+  currency?: string;
+  discount?: string;
   image: string;
+  offerId?: string;
+  platformId?: string;
+  regionId?: string;
+  region?: string;
+  canAddToCart?: boolean;
 }
 
 export interface Category {
@@ -38,6 +47,10 @@ export interface SellerOffer {
   oldPrice: string;
   mark: string;
   inStock: boolean;
+  priceValue?: number;
+  currency?: string;
+  platform?: string;
+  region?: string;
 }
 
 export interface ProductDetails extends Product {

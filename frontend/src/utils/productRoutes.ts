@@ -1,6 +1,8 @@
 import type { Product } from "../types/marketplace";
 
-export function getProductSlug(product: Pick<Product, "title">) {
+export function getProductSlug(product: Pick<Product, "title" | "slug">) {
+  if (product.slug) return product.slug;
+
   return product.title
     .normalize("NFKD")
     .replace(/[®™]/g, "")
@@ -9,6 +11,6 @@ export function getProductSlug(product: Pick<Product, "title">) {
     .replace(/(^-|-$)/g, "");
 }
 
-export function getProductPath(product: Pick<Product, "title">) {
+export function getProductPath(product: Pick<Product, "title" | "slug">) {
   return `/product/${getProductSlug(product)}`;
 }

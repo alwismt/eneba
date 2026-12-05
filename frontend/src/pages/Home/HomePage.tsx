@@ -5,21 +5,18 @@ import { HomeContent } from "./components/HomeContent";
 
 export default function HomePage() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [cartCount, setCartCount] = useState(3);
   const [wishCount, setWishCount] = useState(0);
   const cart = useCartActions();
 
   return (
     <MainLayout
-      cartCount={cartCount}
       menuOpen={menuOpen}
       onCloseMenu={() => setMenuOpen(false)}
       onOpenMenu={() => setMenuOpen(true)}
     >
       <HomeContent
         onAdd={(product) => {
-          void cart.addProduct(product);
-          setCartCount((count) => count + 1);
+          cart.addProduct(product);
         }}
         onWish={() => setWishCount((count) => count + 1)}
       />

@@ -125,6 +125,8 @@ func (r *productRepo) GetProducts(ctx context.Context, req request.ProductListRe
 				po.price,
 				po.currency
 			FROM product_offers po
+			JOIN platform pl ON pl.id = po.platform_id
+			JOIN region rg ON rg.id = po.region_id
 			WHERE po.product_id = p.id
 			  AND po.status = 'active'
 			  %s

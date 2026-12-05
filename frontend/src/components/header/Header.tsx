@@ -3,19 +3,22 @@ import { Link, useNavigate } from "react-router";
 import { Icon } from "../common/Icon";
 import { Logo } from "../common/Logo";
 import { SearchBox } from "../search/SearchBox";
+import { useCartStore } from "../../stores/cartStore";
 
 interface HeaderProps {
   authenticatedUser?: {
     initials: string;
     name: string;
   };
-  cartCount: number;
   menuOpen: boolean;
   onOpenMenu: () => void;
 }
 
-export function Header({ authenticatedUser, cartCount, menuOpen, onOpenMenu }: HeaderProps) {
+export function Header({ authenticatedUser, menuOpen, onOpenMenu }: HeaderProps) {
   const navigate = useNavigate();
+  const cartCount = useCartStore((state) =>
+    state.items.reduce((total, item) => total + item.quantity, 0),
+  );
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
   return (

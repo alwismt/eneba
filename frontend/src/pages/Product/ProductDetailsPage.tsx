@@ -1,37 +1,77 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import AsyncState from "../../components/common/AsyncState";
 import { Icon } from "../../components/common/Icon";
 import { useProduct } from "../../hooks/useCatalog";
 import { useCartActions } from "../../hooks/useCart";
 import { MainLayout } from "../../layouts/MainLayout";
+import type { Product, SellerOffer } from "../../types/marketplace";
+import { sanitizeHtml } from "../../utils/sanitizeHtml";
 import { getProductPath } from "../../utils/productRoutes";
 
 export default function ProductDetailsPage() {
   const navigate = useNavigate();
   const { productSlug = "" } = useParams();
   const productState = useProduct(productSlug);
+  const productDescription = useMemo(
+    () => sanitizeHtml(productState.data?.description ?? ""),
+    [productState.data?.description],
+  );
   const cart = useCartActions();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [cartCount, setCartCount] = useState(3);
   const [wishlisted, setWishlisted] = useState(false);
   const [activeTab, setActiveTab] = useState("Product Information");
   const [heroImage, setHeroImage] = useState("");
+  const [selectedRegion, setSelectedRegion] = useState("");
+  const availableRegions = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          (productState.data?.offers ?? [])
+            .map((offer) => offer.region)
+            .filter((region): region is string => Boolean(region)),
+        ),
+      ),
+    [productState.data?.offers],
+  );
+  const regionOffers =
+    productState.data?.offers.filter(
+      (offer) => !selectedRegion || offer.region === selectedRegion,
+    ) ?? [];
+  const selectedOffer = regionOffers[0];
 
   useEffect(() => {
-    if (productState.data?.gallery[0]) setHeroImage(productState.data.gallery[0]);
+    setHeroImage(productState.data?.gallery[0] ?? "");
   }, [productState.data]);
 
-  const addToCart = () => {
-    if (productState.data) void cart.addProduct(productState.data);
-    setCartCount((count) => count + 1);
-    navigate("/cart");
+  useEffect(() => {
+    setSelectedRegion((current) =>
+      availableRegions.includes(current) ? current : (availableRegions[0] ?? ""),
+    );
+  }, [availableRegions]);
+
+  const addToCart = (offer?: SellerOffer, navigateToCart = true) => {
+    if (!productState.data) return;
+    const selectedProductOffer = offer ?? selectedOffer;
+    const product: Product = selectedProductOffer
+      ? {
+          ...productState.data,
+          offerId: selectedProductOffer.id,
+          price: selectedProductOffer.price,
+          priceValue: selectedProductOffer.priceValue,
+          currency: selectedProductOffer.currency ?? productState.data.currency,
+          platform: selectedProductOffer.platform ?? productState.data.platform,
+          region: selectedProductOffer.region ?? productState.data.region,
+          canAddToCart: selectedProductOffer.inStock,
+        }
+      : productState.data;
+    cart.addProduct(product);
+    if (navigateToCart) navigate("/cart");
   };
 
   if (!productState.data) {
     return (
       <MainLayout
-        cartCount={cartCount}
         menuOpen={menuOpen}
         onCloseMenu={() => setMenuOpen(false)}
         onOpenMenu={() => setMenuOpen(true)}
@@ -48,7 +88,6 @@ export default function ProductDetailsPage() {
 
   return (
     <MainLayout
-      cartCount={cartCount}
       menuOpen={menuOpen}
       onCloseMenu={() => setMenuOpen(false)}
       onOpenMenu={() => setMenuOpen(true)}
@@ -61,18 +100,15 @@ export default function ProductDetailsPage() {
           <Icon name="chevronRight" size={12} />
           <Link to="/store">Games</Link>
           <Icon name="chevronRight" size={12} />
-          <span>Call of Duty</span>
-          <Icon name="chevronRight" size={12} />
           <strong>{product.title}</strong>
         </nav>
 
         <section className="product-hero">
           <div className="product-media">
             <div className="product-main-art">
-              <img src={heroImage || product.image} alt={product.title} />
-              <button className="trailer-button">
-                <Icon name="play" size={19} /> Trailer
-              </button>
+              {(heroImage || product.image) && (
+                <img src={heroImage || product.image} alt={product.title} />
+              )}
             </div>
             <div className="product-gallery" aria-label="Product gallery">
               {product.gallery.map((image, index) => (
@@ -91,11 +127,34 @@ export default function ProductDetailsPage() {
           <div className="product-summary">
             <h1>{product.title}</h1>
             <div className="product-platform">
-              <Icon name="windows" size={20} /> <span>{product.platformName}</span>
-              <i />
-              <Icon name="games" size={19} /> <span>{product.platform}</span>
+              <Icon name="windows" size={20} />
+              <span>
+                {selectedOffer?.platform ||
+                  product.platformName ||
+                  product.platform ||
+                  "Platform unavailable"}
+              </span>
             </div>
-            <p>{product.description}</p>
+            {availableRegions.length > 0 && (
+              <label className="product-region-select">
+                <span>Region</span>
+                <span className="product-region-control">
+                  <Icon name="globe" size={20} />
+                  <select
+                    value={selectedRegion}
+                    onChange={(event) => setSelectedRegion(event.target.value)}
+                    aria-label="Choose product region"
+                  >
+                    {availableRegions.map((region) => (
+                      <option key={region} value={region}>
+                        {region}
+                      </option>
+                    ))}
+                  </select>
+                  <Icon name="chevronDown" size={18} />
+                </span>
+              </label>
+            )}
             <div className="product-benefit-pills">
               <span>
                 <Icon name="lightning" size={18} /> Instant Delivery
@@ -104,21 +163,30 @@ export default function ProductDetailsPage() {
                 <Icon name="shield" size={18} /> Official Activation
               </span>
               <span>
-                <Icon name="globe" size={18} /> {product.region}
+                <Icon name="globe" size={18} />
+                {selectedRegion || product.region || "Region details unavailable"}
               </span>
             </div>
           </div>
 
           <aside className="purchase-card">
             <div className="purchase-price">
-              <span>{product.discount}</span>
-              <strong>{product.price}</strong>
-              <del>{product.oldPrice}</del>
+              {selectedOffer?.discount && <span>{selectedOffer.discount}</span>}
+              <strong>{selectedOffer?.price ?? product.price}</strong>
+              {selectedOffer?.oldPrice && <del>{selectedOffer.oldPrice}</del>}
             </div>
-            <button className="purchase-cart" onClick={addToCart}>
+            <button
+              className="purchase-cart"
+              disabled={!selectedOffer?.inStock}
+              onClick={() => addToCart(selectedOffer)}
+            >
               <Icon name="cart" size={22} /> Add to Cart
             </button>
-            <button className="purchase-buy">
+            <button
+              className="purchase-buy"
+              disabled={!selectedOffer?.inStock}
+              onClick={() => addToCart(selectedOffer)}
+            >
               <Icon name="lightning" size={21} /> Buy Now
             </button>
             <button
@@ -132,31 +200,43 @@ export default function ProductDetailsPage() {
 
         <section className="offers-section">
           <div className="offers-heading">
-            <h2>Available Offers ({product.offers.length})</h2>
-            <label>
-              Sort by:
-              <select defaultValue="Best Deals">
-                <option>Best Deals</option>
-                <option>Lowest Price</option>
-              </select>
-            </label>
+            <h2>Available Offers ({regionOffers.length})</h2>
           </div>
           <div className="offer-list">
-            {product.offers.map((offer) => (
+            {regionOffers.map((offer) => (
               <article className="offer-row" key={offer.id}>
                 <span
-                  className={`seller-mark seller-${offer.mark.toLowerCase().replace(" ", "-")}`}
+                  className={`seller-mark offer-seller-mark seller-${offer.mark.toLowerCase().replace(" ", "-")}`}
                 >
                   {offer.mark === "game" ? <Icon name="games" size={32} /> : offer.mark}
                 </span>
                 <strong className="seller-name">{offer.seller}</strong>
-                <span className="offer-discount">{offer.discount}</span>
+                {offer.discount ? (
+                  <span className="offer-discount">{offer.discount}</span>
+                ) : (
+                  <span className="offer-discount-placeholder" />
+                )}
                 <div className="offer-price">
                   <strong>{offer.price}</strong>
-                  <del>{offer.oldPrice}</del>
+                  {offer.oldPrice && <del>{offer.oldPrice}</del>}
                 </div>
                 <b className="offer-stock">{offer.inStock ? "In stock" : "Unavailable"}</b>
-                <button>Buy Now</button>
+                <div className="offer-actions">
+                  <button
+                    className="offer-add-cart"
+                    disabled={!offer.inStock}
+                    onClick={() => addToCart(offer, false)}
+                  >
+                    Add to Cart
+                  </button>
+                  <button
+                    className="offer-buy-now"
+                    disabled={!offer.inStock}
+                    onClick={() => addToCart(offer)}
+                  >
+                    Buy Now
+                  </button>
+                </div>
               </article>
             ))}
           </div>
@@ -179,16 +259,19 @@ export default function ProductDetailsPage() {
             <article className="product-information">
               <h2>
                 {activeTab === "Product Information"
-                  ? "About this game"
+                  ? "About this product"
                   : "Activation Instructions"}
               </h2>
               {activeTab === "Product Information" ? (
                 <>
-                  <p>
-                    Call of Duty®: Black Ops 6 is a thrilling first-person shooter set in the 1990s,
-                    featuring a gripping campaign, state-of-the-art multiplayer, and the return of
-                    round-based Zombies.
-                  </p>
+                  {productDescription ? (
+                    <div
+                      className="product-description-html"
+                      dangerouslySetInnerHTML={{ __html: productDescription }}
+                    />
+                  ) : (
+                    <p>No product description is available.</p>
+                  )}
                   <dl>
                     <div>
                       <dt>
@@ -200,7 +283,7 @@ export default function ProductDetailsPage() {
                       <dt>
                         <Icon name="mapPin" size={19} /> Activation region
                       </dt>
-                      <dd>{product.region}</dd>
+                      <dd>{selectedRegion || product.region || "Region unavailable"}</dd>
                     </div>
                     <div>
                       <dt>
@@ -211,28 +294,28 @@ export default function ProductDetailsPage() {
                   </dl>
                 </>
               ) : (
-                <p>
-                  Redeem your key in the Battle.net launcher and follow the on-screen instructions.
-                </p>
+                <p>Activation instructions are not available for this product.</p>
               )}
             </article>
 
-            <aside className="related-products">
-              <div>
-                <h2>Related Products</h2>
-                <Link to="/store">
-                  See all <Icon name="arrowRight" size={16} />
-                </Link>
-              </div>
-              <div className="related-grid">
-                {product.relatedProducts.map((relatedProduct) => (
-                  <Link to={getProductPath(relatedProduct)} key={relatedProduct.title}>
-                    <img src={relatedProduct.image} alt={relatedProduct.title} />
-                    <span>{relatedProduct.title}</span>
+            {product.relatedProducts.length > 0 && (
+              <aside className="related-products">
+                <div>
+                  <h2>Related Products</h2>
+                  <Link to="/store">
+                    See all <Icon name="arrowRight" size={16} />
                   </Link>
-                ))}
-              </div>
-            </aside>
+                </div>
+                <div className="related-grid">
+                  {product.relatedProducts.map((relatedProduct) => (
+                    <Link to={getProductPath(relatedProduct)} key={relatedProduct.title}>
+                      <img src={relatedProduct.image} alt={relatedProduct.title} />
+                      <span>{relatedProduct.title}</span>
+                    </Link>
+                  ))}
+                </div>
+              </aside>
+            )}
           </div>
         </section>
       </div>

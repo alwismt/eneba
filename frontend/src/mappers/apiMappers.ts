@@ -1,5 +1,12 @@
 import type { IconName } from "../components/common/Icon";
 import type {
+  BackendCategoryDto,
+  BackendPlatformDto,
+  BackendProductDto,
+  BackendProductOfferDto,
+  BackendProductListRequestDto,
+  BackendProductListResponseDto,
+  BackendRegionDto,
   AddCartItemRequestDto,
   AuthSessionDto,
   CartDto,
@@ -13,7 +20,6 @@ import type {
   PasswordUpdateRequestDto,
   ProductDetailsDto,
   ProductDto,
-  ProductListQueryDto,
   ProductListResponseDto,
   RegistrationRequestDto,
   SearchQueryDto,
@@ -33,6 +39,8 @@ import type { AddCartItemRequest, Cart, UpdateCartItemRequest } from "../types/c
 import type {
   ProductListRequest,
   ProductListResponse,
+  StoreCatalogOption,
+  StoreCategory,
   SearchRequest,
   SearchResponse,
 } from "../types/catalog";
@@ -40,6 +48,7 @@ import type { CheckoutRequest, CheckoutResult } from "../types/checkout";
 import type { HomeContent } from "../types/home";
 import type { Category, Product, ProductDetails } from "../types/marketplace";
 import type { Order } from "../types/order";
+import { IMAGE_BASE_URL } from "../api/config";
 
 export const mapProduct = (dto: ProductDto): Product => ({ ...dto });
 
@@ -59,17 +68,137 @@ export const mapProductListResponse = (dto: ProductListResponseDto): ProductList
   items: dto.items.map(mapProduct),
 });
 
-export const mapProductListRequest = (request: ProductListRequest): ProductListQueryDto => ({
-  page: request.page,
-  pageSize: request.pageSize,
-  query: request.query,
-  sort: request.sort,
-  category: request.category,
-  platforms: request.filters?.platforms,
-  regions: request.filters?.regions,
-  productTypes: request.filters?.productTypes,
-  genres: request.filters?.genres,
+export const mapBackendProduct = (dto: BackendProductDto): Product => {
+  const offer = dto.productOffer;
+  const priceValue = offer ? Number(offer.price) : undefined;
+
+  return {
+    id: dto.id,
+    slug: dto.slug,
+    title: dto.name,
+    productType: dto.productType,
+    platform: offer?.platformId ?? "",
+    oldPrice: "",
+    price:
+      offer && Number.isFinite(priceValue) ? formatBackendPrice(priceValue, offer.currency) : "",
+    priceValue: Number.isFinite(priceValue) ? priceValue : undefined,
+    currency: offer?.currency,
+    discount: "",
+    image: resolveBackendImage(dto.thumbnail),
+    offerId: offer?.id,
+    platformId: offer?.platformId,
+    regionId: offer?.regionId,
+    region: offer?.region?.name,
+    canAddToCart: Boolean(offer && Number.isFinite(priceValue)),
+  };
+};
+
+export const mapBackendProductDetails = (
+  dto: BackendProductDto,
+  offers: BackendProductOfferDto[],
+): ProductDetails => {
+  const mappedOffers = offers.map((offer) => {
+    const priceValue = Number(offer.price);
+    const platform = offer.platform?.name ?? "";
+    const region = offer.region?.name ?? "";
+
+    return {
+      id: offer.id,
+      seller: "Marketplace seller",
+      discount: "",
+      price: Number.isFinite(priceValue) ? formatBackendPrice(priceValue, offer.currency) : "",
+      oldPrice: "",
+      mark: platform.slice(0, 2).toUpperCase() || "OFFER",
+      inStock: offer.status === "active",
+      priceValue: Number.isFinite(priceValue) ? priceValue : undefined,
+      currency: offer.currency,
+      platform,
+      region,
+    };
+  });
+  const primaryOffer = offers[0];
+  const mappedProduct = mapBackendProduct({ ...dto, productOffer: primaryOffer });
+
+  return {
+    ...mappedProduct,
+    platform: primaryOffer?.platform?.name ?? "",
+    description: dto.description ?? "",
+    gallery: mappedProduct.image ? [mappedProduct.image] : [],
+    platformName: primaryOffer?.platform?.name ?? "",
+    region: primaryOffer?.region?.name ?? "",
+    releaseDate: formatReleaseDate(dto.releaseDate),
+    offers: mappedOffers,
+    relatedProducts: [],
+  };
+};
+
+function resolveBackendImage(image?: string | null) {
+  if (!image) return "";
+  if (/^(?:[a-z][a-z\d+.-]*:)?\/\//i.test(image) || image.startsWith("data:")) return image;
+  if (!IMAGE_BASE_URL) return image;
+
+  return `${IMAGE_BASE_URL.replace(/\/+$/, "")}/${image.replace(/^\/+/, "")}`;
+}
+
+export const mapBackendProductListRequest = (
+  request: ProductListRequest,
+): BackendProductListRequestDto => {
+  const filters = {
+    ...(request.filters?.productTypes?.length
+      ? { product_types: request.filters.productTypes }
+      : {}),
+    ...(request.filters?.platform ? { platform: request.filters.platform } : {}),
+    ...(request.filters?.region ? { region: request.filters.region } : {}),
+  };
+
+  return {
+    ...(Object.keys(filters).length ? { filters } : {}),
+    pagination: {
+      page: request.page ?? 1,
+      limit: request.pageSize ?? 20,
+    },
+    sort: request.sort ?? { by: "created_at", order: "desc" },
+  };
+};
+
+export const mapBackendProductListResponse = (
+  dto: BackendProductListResponseDto,
+): ProductListResponse => ({
+  items: dto.data.map(mapBackendProduct),
+  page: dto.pagination.page,
+  pageSize: dto.pagination.limit,
+  totalItems: dto.pagination.totalItems,
+  totalPages: dto.pagination.totalPages,
+  hasNext: dto.pagination.hasNext,
+  hasPrevious: dto.pagination.hasPrevious,
 });
+
+export const mapBackendCategory = (dto: BackendCategoryDto): StoreCategory => ({
+  id: dto.id,
+  slug: dto.slug,
+  name: dto.name,
+  children: (dto.children ?? []).map(mapBackendCategory),
+});
+
+export const mapBackendPlatforms = (items: BackendPlatformDto[]): StoreCatalogOption[] =>
+  items.map((item) => ({ id: item.id, value: item.name, label: item.name, count: item.count }));
+
+export const mapBackendRegions = (items: BackendRegionDto[]): StoreCatalogOption[] =>
+  items.map((item) => ({ id: item.id, value: item.code, label: item.name, count: item.count }));
+
+function formatBackendPrice(value: number, currency: string) {
+  try {
+    return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(value);
+  } catch {
+    return `${value.toFixed(2)} ${currency}`;
+  }
+}
+
+function formatReleaseDate(value?: string | null) {
+  if (!value) return "";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat().format(date);
+}
 
 export const mapSearchResponse = (dto: SearchResponseDto): SearchResponse => ({
   items: dto.items.map(mapProduct),

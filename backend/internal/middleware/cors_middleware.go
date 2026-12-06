@@ -103,6 +103,10 @@ func IsAllowedOrigin(origin string) bool {
 func RequireAllowedOrigin(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		origin := r.Header.Get("Origin")
+		if origin == "" && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
+			next.ServeHTTP(w, r)
+			return
+		}
 		if origin == "" || !IsAllowedOrigin(origin) {
 			if err := httpx.SendJson(w, http.StatusForbidden, httpx.StatusResponse{Status: "error", Message: "forbidden"}); err != nil {
 				_ = logger.Error(r.Context(), err, "failed to send forbidden response")

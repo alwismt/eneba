@@ -51,6 +51,15 @@ export const productsService = {
     const product = await apiClient.get<BackendProductDto>(API_ENDPOINTS.product(slug), options);
     return mapBackendProductDetails(product);
   },
+  async getById(productId: string, options: ServiceOptions = {}): Promise<ProductDetails> {
+    if (!USE_BACKEND_STORE && USE_MOCK_API) return resolveMock(mockProductDetails);
+
+    const product = await apiClient.get<BackendProductDto>(
+      API_ENDPOINTS.productById(productId),
+      options,
+    );
+    return mapBackendProductDetails(product);
+  },
   async getOffers(
     slug: string,
     filters: ProductOfferFilters = {},

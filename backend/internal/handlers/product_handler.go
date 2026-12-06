@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"net/http"
+	"uuid"
 
 	"github.com/go-chi/chi/v5"
 
@@ -33,22 +34,27 @@ func ProductHandler(fn ProductHandlerFunc) http.Handler {
 }
 
 func (h productHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	slug := chi.URLParam(r, params.ProductSlug)
-	if slug == "" {
-		w.WriteHeader(http.StatusBadRequest)
-		return
-	}
-
-	if !params.SlugRegex.MatchString(slug) {
-		httpx.SendError(w, httpx.ErrBadRequest)
-		return
-	}
-
 	ctx := r.Context()
+	var product *model.Product
+	var err error
 
-	product, err := h.productRepo.GetProductBySlug(ctx, slug)
+	if slug := chi.URLParam(r, params.ProductSlug); slug != "" {
+		if !params.SlugRegex.MatchString(slug) {
+			httpx.SendError(w, httpx.ErrBadRequest)
+			return
+		}
+		product, err = h.productRepo.GetProductBySlug(ctx, slug)
+	} else {
+		productID, parseErr := uuid.Parse(chi.URLParam(r, params.ProductId))
+		if parseErr != nil {
+			httpx.SendError(w, httpx.ErrBadRequest)
+			return
+		}
+		product, err = h.productRepo.GetProductByID(ctx, productID)
+	}
+
 	if err != nil {
-		_ = logger.Error(ctx, err, "failed to get product by slug")
+		_ = logger.Error(ctx, err, "failed to get product")
 		httpx.SendError(w, httpx.ErrBadRequest)
 		return
 	}

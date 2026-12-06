@@ -1,6 +1,7 @@
 import type { IconName } from "../components/common/Icon";
 import type {
   BackendCategoryDto,
+  BackendOrderDto,
   BackendPlatformDto,
   BackendProductDto,
   BackendProductOfferDto,
@@ -12,7 +13,6 @@ import type {
   BackendCartDto,
   CategoryDto,
   CheckoutRequestDto,
-  CheckoutResultDto,
   HomeContentDto,
   LoginRequestDto,
   OrderDto,
@@ -44,10 +44,10 @@ import type {
   SearchRequest,
   SearchResponse,
 } from "../types/catalog";
-import type { CheckoutRequest, CheckoutResult } from "../types/checkout";
+import type { CheckoutRequest } from "../types/checkout";
 import type { HomeContent } from "../types/home";
 import type { Category, Product, ProductDetails } from "../types/marketplace";
-import type { Order } from "../types/order";
+import type { Order, OrderDetails } from "../types/order";
 import { IMAGE_BASE_URL } from "../api/config";
 
 export const mapProduct = (dto: ProductDto): Product => ({ ...dto });
@@ -310,7 +310,33 @@ export const mapUpdateCartItemRequest = (
 export const mapCheckoutRequest = (request: CheckoutRequest): CheckoutRequestDto => ({
   cart_item_ids: request.cartItemIds,
 });
-export const mapCheckoutResult = (dto: CheckoutResultDto): CheckoutResult => ({ orderId: dto.id });
+export const mapBackendOrderDetails = (dto: BackendOrderDto): OrderDetails => ({
+  id: dto.id ?? dto.order_id ?? "",
+  userId: dto.userId,
+  status: dto.status,
+  paymentStatus: dto.paymentStatus,
+  currency: dto.currency,
+  subtotal: Number(dto.subtotal),
+  discount: Number(dto.discount),
+  total: Number(dto.total),
+  createdAt: dto.createdAt,
+  updatedAt: dto.updatedAt,
+  items: dto.items.map((item) => ({
+    id: item.id,
+    orderId: item.orderId,
+    productOfferId: item.productOfferId,
+    productId: item.productId,
+    productName: item.productName,
+    platformName: item.platformName,
+    regionName: item.regionName,
+    unitPrice: Number(item.unitPrice),
+    quantity: item.quantity,
+    totalPrice: Number(item.totalPrice),
+    fulfillmentStatus: item.fulfillmentStatus,
+    createdAt: item.createdAt,
+    updatedAt: item.updatedAt,
+  })),
+});
 
 export const mapOrder = (dto: OrderDto): Order => ({
   ...dto,

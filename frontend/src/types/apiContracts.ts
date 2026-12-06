@@ -245,8 +245,35 @@ export interface CheckoutRequestDto {
   cart_item_ids: string[];
 }
 
-export interface CheckoutResultDto {
+export interface BackendOrderItemDto {
   id: string;
+  orderId: string;
+  productOfferId: string;
+  productId: string;
+  productName: string;
+  platformName: string;
+  regionName: string;
+  unitPrice: number | string;
+  quantity: number;
+  totalPrice: number | string;
+  fulfillmentStatus: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BackendOrderDto {
+  id?: string;
+  order_id?: string;
+  userId: string;
+  status: string;
+  paymentStatus: string;
+  currency: string;
+  subtotal: number | string;
+  discount: number | string;
+  total: number | string;
+  createdAt: string;
+  updatedAt: string;
+  items: BackendOrderItemDto[];
 }
 
 export interface DigitalItemDto {

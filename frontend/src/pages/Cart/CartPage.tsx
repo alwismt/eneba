@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router";
 import { Icon, type IconName } from "../../components/common/Icon";
 import AsyncState from "../../components/common/AsyncState";
 import { useCart } from "../../hooks/useCart";
+import { useCheckoutSubmission } from "../../hooks/useCheckout";
 import { MainLayout } from "../../layouts/MainLayout";
 
 const cartBenefits: Array<{ icon: IconName; title: string; description: string }> = [
@@ -19,11 +20,25 @@ export default function CartPage() {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const cart = useCart();
+  const checkout = useCheckoutSubmission();
   const { items, selectedItems } = cart;
 
   const itemCount = items.reduce((total, item) => total + item.quantity, 0);
   const allSelected =
     cart.selectableItems.length > 0 && cart.selectableItems.every((item) => item.selected);
+
+  const proceedToCheckout = async () => {
+    if (!cart.canCheckout || cart.isMutating || checkout.loading) return;
+
+    try {
+      const order = await checkout.execute({
+        cartItemIds: selectedItems.map((item) => item.id),
+      });
+      navigate(`/checkout?order_id=${encodeURIComponent(order.id)}`);
+    } catch {
+      return;
+    }
+  };
 
   if ((cart.loading || cart.error) && !items.length) {
     return (
@@ -50,14 +65,10 @@ export default function CartPage() {
       <div className="cart-page">
         {cart.error && <AsyncState type="error" message={cart.error} onRetry={cart.retry} />}
         {cart.actionError && <AsyncState type="error" message={cart.actionError} />}
+        {checkout.error && <AsyncState type="error" message={checkout.error} />}
         {cart.isRefreshing && items.length > 0 && (
           <p className="cart-availability-notice" role="status">
             Checking current offer availability…
-          </p>
-        )}
-        {cart.hasOutOfStockItems && (
-          <p className="cart-availability-notice" role="alert">
-            Unselect out-of-stock items before proceeding to checkout.
           </p>
         )}
         {cart.hasInsufficientAvailability && (
@@ -225,14 +236,11 @@ export default function CartPage() {
             </dl>
             <button
               className="cart-checkout"
-              disabled={!cart.canCheckout}
-              onClick={() =>
-                navigate(
-                  `/checkout?items=${encodeURIComponent(selectedItems.map((item) => item.id).join(","))}`,
-                )
-              }
+              disabled={!cart.canCheckout || cart.isMutating || checkout.loading}
+              aria-busy={checkout.loading || cart.isMutating}
+              onClick={() => void proceedToCheckout()}
             >
-              Proceed to Checkout
+              {checkout.loading ? "Creating order…" : "Proceed to Checkout"}
             </button>
             <button className="cart-paypal" disabled={!cart.canCheckout}>
               Pay with <strong>PayPal</strong>

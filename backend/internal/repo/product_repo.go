@@ -27,6 +27,7 @@ type ProductRepo interface {
 	GetProducts(ctx context.Context, req request.ProductListRequest) (model.Products, uint, error)
 	GetProductsByCategory(ctx context.Context, category uuid.UUID, limit uint, offset uint) (model.Products, uint, error)
 	GetProductBySlug(ctx context.Context, slug string) (*model.Product, error)
+	GetProductByID(ctx context.Context, productID uuid.UUID) (*model.Product, error)
 }
 
 func NewProductRepo(db *db.DatabaseConnection) ProductRepo {
@@ -69,6 +70,27 @@ func (r *productRepo) GetProductBySlug(ctx context.Context, slug string) (*model
 
 	if err := r.roDb.GetContext(ctx, product, q, slug); err != nil {
 		return nil, logger.Errorf(ctx, err, "failed to get product by slug")
+	}
+	products := model.Products{*product}
+	if err := r.loadProductRelationships(ctx, products); err != nil {
+		return nil, err
+	}
+	*product = products[0]
+
+	return product, nil
+}
+
+func (r *productRepo) GetProductByID(ctx context.Context, productID uuid.UUID) (*model.Product, error) {
+	product := new(model.Product)
+
+	q := `SELECT id, name, description, slug, product_type, category_id, thumbnail, release_date, status, created_at, updated_at, deleted_at
+		FROM product
+		WHERE id = $1
+		  AND status = 'active'
+		  AND deleted_at IS NULL`
+
+	if err := r.roDb.GetContext(ctx, product, q, productID); err != nil {
+		return nil, logger.Errorf(ctx, err, "failed to get product by id %s", productID)
 	}
 	products := model.Products{*product}
 	if err := r.loadProductRelationships(ctx, products); err != nil {

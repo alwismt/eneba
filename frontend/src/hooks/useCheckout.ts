@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { cartQueryKey } from "../api/queryKeys";
+import { cartQueryKey, orderQueryKey } from "../api/queryKeys";
 import { checkoutService } from "../services/checkout.service";
 import { useApiAction } from "./useApiAction";
 import type { CheckoutRequest } from "../types/checkout";
@@ -11,6 +11,7 @@ export function useCheckoutSubmission() {
   const submit = useCallback(
     async (request: CheckoutRequest, options?: ServiceOptions) => {
       const result = await checkoutService.submit(request, options);
+      queryClient.setQueryData(orderQueryKey(result.id), result);
       await queryClient.invalidateQueries({ queryKey: cartQueryKey, exact: true });
       return result;
     },

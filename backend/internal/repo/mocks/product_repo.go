@@ -79,6 +79,29 @@ func (_mock *ProductRepo) GetProductBySlug(ctx context.Context, slug string) (*m
 	return r0, r1
 }
 
+func (_mock *ProductRepo) GetProductByID(ctx context.Context, productID uuid.UUID) (*model.Product, error) {
+	ret := _mock.Called(ctx, productID)
+	if len(ret) == 0 {
+		panic("no return value specified for GetProductByID")
+	}
+
+	var product *model.Product
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID) *model.Product); ok {
+		product = returnFunc(ctx, productID)
+	} else if ret.Get(0) != nil {
+		product = ret.Get(0).(*model.Product)
+	}
+
+	var err error
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uuid.UUID) error); ok {
+		err = returnFunc(ctx, productID)
+	} else {
+		err = ret.Error(1)
+	}
+
+	return product, err
+}
+
 // ProductRepo_GetProductBySlug_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetProductBySlug'
 type ProductRepo_GetProductBySlug_Call struct {
 	*mock.Call

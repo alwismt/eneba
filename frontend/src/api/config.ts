@@ -6,6 +6,7 @@ export const API_ENDPOINTS = {
   home: "/home",
   products: "/products/",
   product: (resourceId: string) => endpoint("/products", resourceId),
+  productById: (productId: string) => endpoint("/products/id", productId),
   productOffers: (resourceId: string) => endpoint("/products", resourceId) + "/offers",
   categories: "/categories/",
   category: (slug: string) => endpoint("/categories/slug", slug),

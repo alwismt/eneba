@@ -11,6 +11,7 @@ const (
 	CategoryId   = "category_id"
 	CategorySlug = "category_slug"
 	ProductSlug  = "product_slug"
+	ProductId    = "product_id"
 	CartItemId   = "item_id"
 	OrderId      = "order_id"
 )
@@ -19,6 +20,7 @@ var (
 	CategoryIdParm   = fmt.Sprintf("{%s}", CategoryId)
 	CategorySlugParm = fmt.Sprintf("{%s}", CategorySlug)
 	ProductSlugParm  = fmt.Sprintf("{%s}", ProductSlug)
+	ProductIdParm    = fmt.Sprintf("{%s}", ProductId)
 	CartItemIdParm   = fmt.Sprintf("{%s}", CartItemId)
 	OrderIdParm      = fmt.Sprintf("{%s}", OrderId)
 )

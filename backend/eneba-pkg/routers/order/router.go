@@ -17,11 +17,9 @@ func Register(r chi.Router) {
 
 			// route POST /api/v1/orders/checkout
 			r.Post("/checkout", handlers.UserSessionHandlerFunc(c.Checkout))
-
-			// route GET /api/v1/orders/{order_id}
-			r.Get("/"+params.OrderIdParm, handlers.UserSessionHandlerFunc(c.GetOrderByID))
 		})
 
-		// get requests
+		// route GET /api/v1/orders/{order_id}
+		r.Get("/"+params.OrderIdParm, handlers.UserSessionHandlerFunc(c.GetOrderByID))
 	})
 }

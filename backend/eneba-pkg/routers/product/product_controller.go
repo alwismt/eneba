@@ -41,7 +41,7 @@ func (c *controller) GetProducts(w http.ResponseWriter, r *http.Request) {
 	return
 }
 
-func (c *controller) GetProductBySlug(w http.ResponseWriter, r *http.Request, product *model.Product) {
+func (c *controller) GetProduct(w http.ResponseWriter, r *http.Request, product *model.Product) {
 	ctx := r.Context()
 
 	if err := httpx.SendJson(w, http.StatusOK, product); err != nil {

@@ -1,7 +1,7 @@
+import type { OrderDetails } from "./order";
+
 export interface CheckoutRequest {
   cartItemIds: string[];
 }
 
-export interface CheckoutResult {
-  orderId: string;
-}
+export type CheckoutResult = OrderDetails;

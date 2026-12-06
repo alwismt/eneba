@@ -221,7 +221,8 @@ export function useCart() {
     () =>
       items.map((item) => ({
         ...item,
-        selected: selectedIds === null || selectedIds.includes(item.id),
+        selected:
+          isCartItemSelectable(item) && (selectedIds === null || selectedIds.includes(item.id)),
       })),
     [items, selectedIds],
   );
@@ -252,8 +253,10 @@ export function useCart() {
   }, [selectedItems]);
 
   const toggleItem = (itemId: string) => {
+    const item = items.find((current) => current.id === itemId);
+    if (!item || !isCartItemSelectable(item)) return;
     setSelectedIds((current) => {
-      const selected = current ?? items.map((item) => item.id);
+      const selected = current ?? items.filter(isCartItemSelectable).map((item) => item.id);
       return selected.includes(itemId)
         ? selected.filter((id) => id !== itemId)
         : [...selected, itemId];
@@ -284,7 +287,7 @@ export function useCart() {
     isMutating: actions.isMutating,
     hasOutOfStockItems: items.some((item) => item.availabilityStatus === "out_of_stock"),
     hasUnknownAvailability: items.some((item) => item.availabilityStatus === "unknown"),
-    hasInsufficientAvailability: items.some(
+    hasInsufficientAvailability: selectedItems.some(
       (item) =>
         item.availabilityStatus === "available" &&
         item.availableQuantity !== undefined &&
@@ -295,14 +298,14 @@ export function useCart() {
       selectedItems.length > 0 &&
       !query.isFetching &&
       !query.error &&
-      !items.some(
+      selectedItems.every(
         (item) =>
-          item.availabilityStatus === "out_of_stock" ||
-          item.availabilityStatus === "unknown" ||
-          (item.availabilityStatus === "available" &&
-            item.availableQuantity !== undefined &&
-            item.quantity > item.availableQuantity),
+          item.availabilityStatus === "available" &&
+          item.availableQuantity !== undefined &&
+          item.availableQuantity > 0 &&
+          item.quantity <= item.availableQuantity,
       ),
+    selectableItems: displayedItems.filter(isCartItemSelectable),
     isAdding: actions.isAdding,
     retry: () => void query.refetch(),
     toggleAll,
@@ -350,6 +353,7 @@ function toCartItem(
 ): Omit<CartItem, "id" | "quantity" | "selected"> {
   const parsedPrice = product.priceValue ?? Number(product.price?.replace(/[^\d.-]/g, ""));
   const price = Number.isFinite(parsedPrice) ? parsedPrice : 0;
+  const availableQuantity = product.qnt ?? (USE_MOCK_CART_API ? 99 : undefined);
   return {
     offerId,
     currency: product.currency ?? "EUR",
@@ -360,5 +364,16 @@ function toCartItem(
     discount: product.discount ?? "",
     price,
     oldPrice: price,
+    availableQuantity,
+    availabilityStatus:
+      availableQuantity === undefined
+        ? "unknown"
+        : availableQuantity > 0
+          ? "available"
+          : "out_of_stock",
   };
+}
+
+function isCartItemSelectable(item: CartItem) {
+  return item.availabilityStatus === "available" && (item.availableQuantity ?? 0) > 0;
 }

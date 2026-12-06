@@ -1,11 +1,5 @@
-export interface PaymentSubmission {
-  paymentMethod: string;
-  paymentToken?: string;
-}
-
 export interface CheckoutRequest {
-  cartId: string;
-  payment: PaymentSubmission;
+  cartItemIds: string[];
 }
 
 export interface CheckoutResult {

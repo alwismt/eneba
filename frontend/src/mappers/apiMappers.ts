@@ -308,10 +308,9 @@ export const mapUpdateCartItemRequest = (
 ): UpdateCartItemRequestDto => ({ ...request });
 
 export const mapCheckoutRequest = (request: CheckoutRequest): CheckoutRequestDto => ({
-  cartId: request.cartId,
-  payment: { ...request.payment },
+  cart_item_ids: request.cartItemIds,
 });
-export const mapCheckoutResult = (dto: CheckoutResultDto): CheckoutResult => ({ ...dto });
+export const mapCheckoutResult = (dto: CheckoutResultDto): CheckoutResult => ({ orderId: dto.id });
 
 export const mapOrder = (dto: OrderDto): Order => ({
   ...dto,

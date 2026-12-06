@@ -242,15 +242,11 @@ export interface UpdateCartItemRequestDto {
 }
 
 export interface CheckoutRequestDto {
-  cartId: string;
-  payment: {
-    paymentMethod: string;
-    paymentToken?: string;
-  };
+  cart_item_ids: string[];
 }
 
 export interface CheckoutResultDto {
-  orderId: string;
+  id: string;
 }
 
 export interface DigitalItemDto {

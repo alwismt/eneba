@@ -22,7 +22,8 @@ export default function CartPage() {
   const { items, selectedItems } = cart;
 
   const itemCount = items.reduce((total, item) => total + item.quantity, 0);
-  const allSelected = items.length > 0 && items.every((item) => item.selected);
+  const allSelected =
+    cart.selectableItems.length > 0 && cart.selectableItems.every((item) => item.selected);
 
   if ((cart.loading || cart.error) && !items.length) {
     return (
@@ -56,7 +57,7 @@ export default function CartPage() {
         )}
         {cart.hasOutOfStockItems && (
           <p className="cart-availability-notice" role="alert">
-            Remove out-of-stock items before proceeding to checkout.
+            Unselect out-of-stock items before proceeding to checkout.
           </p>
         )}
         {cart.hasInsufficientAvailability && (
@@ -80,7 +81,11 @@ export default function CartPage() {
         <div className="cart-layout">
           <section className="cart-items-panel" aria-label="Shopping cart items">
             <div className="cart-selection-bar">
-              <button className="cart-select-action" onClick={() => cart.toggleAll(!allSelected)}>
+              <button
+                className="cart-select-action"
+                onClick={() => cart.toggleAll(!allSelected)}
+                disabled={!cart.selectableItems.length}
+              >
                 <span className={`cart-checkbox ${allSelected ? "is-selected" : ""}`}>
                   {allSelected && <Icon name="check" size={16} />}
                 </span>
@@ -102,6 +107,11 @@ export default function CartPage() {
                     <button
                       className={`cart-checkbox ${item.selected ? "is-selected" : ""}`}
                       onClick={() => cart.toggleItem(item.id)}
+                      disabled={
+                        item.availabilityStatus === "out_of_stock" ||
+                        item.availabilityStatus === "unknown" ||
+                        cart.isRefreshing
+                      }
                       aria-label={`${item.selected ? "Deselect" : "Select"} ${item.title}`}
                     >
                       {item.selected && <Icon name="check" size={16} />}
@@ -216,7 +226,11 @@ export default function CartPage() {
             <button
               className="cart-checkout"
               disabled={!cart.canCheckout}
-              onClick={() => navigate("/checkout")}
+              onClick={() =>
+                navigate(
+                  `/checkout?items=${encodeURIComponent(selectedItems.map((item) => item.id).join(","))}`,
+                )
+              }
             >
               Proceed to Checkout
             </button>

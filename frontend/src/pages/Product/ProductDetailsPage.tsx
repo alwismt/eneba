@@ -53,6 +53,7 @@ export default function ProductDetailsPage() {
           currency: selectedProductOffer.currency ?? productState.data.currency,
           platform: selectedProductOffer.platform ?? productState.data.platform,
           region: selectedProductOffer.region ?? productState.data.region,
+          qnt: selectedProductOffer.qnt,
           canAddToCart:
             selectedProductOffer.inStock &&
             !productState.offersLoading &&

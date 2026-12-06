@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { useMemo, useState, type FormEvent } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { Icon, type IconName } from "../../components/common/Icon";
 import AsyncState from "../../components/common/AsyncState";
 import { useCart } from "../../hooks/useCart";
@@ -15,31 +15,60 @@ const checkoutBenefits: Array<{ icon: IconName; title: string; description: stri
 
 export default function CheckoutPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [menuOpen, setMenuOpen] = useState(false);
   const [processing, setProcessing] = useState(false);
   const cart = useCart();
   const checkout = useCheckoutSubmission();
+  const requestedItemIds = useMemo(
+    () => (searchParams.get("items") ?? "").split(",").filter(Boolean),
+    [searchParams],
+  );
+  const checkoutItems = useMemo(() => {
+    const requestedIds = new Set(requestedItemIds);
+    return cart.items.filter((item) => requestedIds.has(item.id));
+  }, [cart.items, requestedItemIds]);
+  const checkoutTotals = useMemo(() => {
+    const totals = new Map<string, { subtotal: number; total: number; quantity: number }>();
+    checkoutItems.forEach((item) => {
+      const currency = item.currency ?? "EUR";
+      const current = totals.get(currency) ?? { subtotal: 0, total: 0, quantity: 0 };
+      current.subtotal += item.oldPrice * item.quantity;
+      current.total += item.price * item.quantity;
+      current.quantity += item.quantity;
+      totals.set(currency, current);
+    });
+    return [...totals.entries()].map(([currency, value]) => ({
+      currency,
+      ...value,
+      discount: value.subtotal - value.total,
+    }));
+  }, [checkoutItems]);
+  const checkoutCanProceed =
+    requestedItemIds.length > 0 &&
+    checkoutItems.length === requestedItemIds.length &&
+    !cart.loading &&
+    !cart.isRefreshing &&
+    !cart.error &&
+    checkoutItems.every(
+      (item) =>
+        item.availabilityStatus === "available" &&
+        (item.availableQuantity ?? 0) > 0 &&
+        item.quantity <= (item.availableQuantity ?? 0),
+    );
   const formatPrice = (value: number, currency = cart.currency) =>
     new Intl.NumberFormat(undefined, { style: "currency", currency }).format(value);
   const formattedTotal =
-    cart.totalsByCurrency.map((totals) => formatPrice(totals.total, totals.currency)).join(" + ") ||
+    checkoutTotals.map((totals) => formatPrice(totals.total, totals.currency)).join(" + ") ||
     formatPrice(0);
-
-  useEffect(() => {
-    if (!processing) return;
-    const timeout = window.setTimeout(() => navigate("/order-confirmation"), 3000);
-    return () => window.clearTimeout(timeout);
-  }, [navigate, processing]);
 
   const submitPayment = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!cart.canCheckout) return;
+    if (!checkoutCanProceed) return;
     setProcessing(true);
     try {
-      await checkout.execute({
-        cartId: cart.id,
-        payment: { paymentMethod: "card" },
-      });
+      const result = await checkout.execute({ cartItemIds: requestedItemIds });
+      navigate("/order-confirmation", { state: { orderId: result.orderId } });
     } catch {
       setProcessing(false);
     }
@@ -69,25 +98,41 @@ export default function CheckoutPage() {
     >
       <div className="checkout-page">
         {checkout.error && <AsyncState type="error" message={checkout.error} />}
-        {cart.hasOutOfStockItems && (
+        {!cart.loading && requestedItemIds.length === 0 && (
           <AsyncState
             type="error"
-            message="Your cart contains out-of-stock items. Return to your cart to remove them."
+            message="Select at least one available cart item before checkout."
           />
         )}
-        {cart.hasInsufficientAvailability && (
+        {!cart.loading &&
+          requestedItemIds.length > 0 &&
+          checkoutItems.length !== requestedItemIds.length && (
+            <AsyncState type="error" message="Some selected cart items are no longer available." />
+          )}
+        {checkoutItems.some((item) => item.availabilityStatus === "out_of_stock") && (
+          <AsyncState
+            type="error"
+            message="Unselect out-of-stock items before proceeding to checkout."
+          />
+        )}
+        {checkoutItems.some(
+          (item) =>
+            item.availabilityStatus === "available" &&
+            item.quantity > (item.availableQuantity ?? 0),
+        ) && (
           <AsyncState
             type="error"
             message="A cart quantity exceeds current available stock. Update it in your cart before checkout."
           />
         )}
-        {cart.hasUnknownAvailability && !cart.isRefreshing && (
-          <AsyncState
-            type="error"
-            message="Offer availability could not be verified. Refresh your cart before checkout."
-            onRetry={cart.retry}
-          />
-        )}
+        {checkoutItems.some((item) => item.availabilityStatus === "unknown") &&
+          !cart.isRefreshing && (
+            <AsyncState
+              type="error"
+              message="Offer availability could not be verified. Refresh your cart before checkout."
+              onRetry={cart.retry}
+            />
+          )}
         <div className="checkout-topline">
           <h1>Checkout</h1>
           <ol className="checkout-progress" aria-label="Checkout progress">
@@ -171,19 +216,20 @@ export default function CheckoutPage() {
           <aside className="checkout-order">
             <div className="checkout-order-heading">
               <h2>
-                Your order <span>({cart.items.reduce((sum, item) => sum + item.quantity, 0)})</span>
+                Your order{" "}
+                <span>({checkoutItems.reduce((sum, item) => sum + item.quantity, 0)})</span>
               </h2>
               <Link to="/cart">Edit cart</Link>
             </div>
             <div className="checkout-order-items">
-              {cart.items.map((item) => (
+              {checkoutItems.map((item) => (
                 <article key={item.id}>
                   <img src={item.image} alt="" />
                   <div className="checkout-order-copy">
                     <h3>{item.title}</h3>
                     <p>
-                      <Icon name="monitor" size={14} /> PC <i /> <Icon name="globe" size={12} />{" "}
-                      Global
+                      <Icon name="monitor" size={14} /> {item.platform || "Digital"} <i />{" "}
+                      <Icon name="globe" size={12} /> {item.region || "Region unavailable"}
                     </p>
                   </div>
                   <span className="checkout-order-discount">{item.discount}</span>
@@ -199,7 +245,7 @@ export default function CheckoutPage() {
             </div>
             <div className="checkout-totals">
               <dl>
-                {cart.totalsByCurrency.map((totals) => (
+                {checkoutTotals.map((totals) => (
                   <div key={totals.currency}>
                     <dt>Subtotal ({totals.quantity})</dt>
                     <dd>{formatPrice(totals.subtotal, totals.currency)}</dd>
@@ -213,7 +259,7 @@ export default function CheckoutPage() {
               <button
                 className="checkout-pay"
                 type="submit"
-                disabled={!cart.canCheckout || processing}
+                disabled={!checkoutCanProceed || processing}
               >
                 <Icon name="lock" size={20} /> Pay {formattedTotal}
               </button>

@@ -49,6 +49,29 @@ export default function CartPage() {
       <div className="cart-page">
         {cart.error && <AsyncState type="error" message={cart.error} onRetry={cart.retry} />}
         {cart.actionError && <AsyncState type="error" message={cart.actionError} />}
+        {cart.isRefreshing && items.length > 0 && (
+          <p className="cart-availability-notice" role="status">
+            Checking current offer availability…
+          </p>
+        )}
+        {cart.hasOutOfStockItems && (
+          <p className="cart-availability-notice" role="alert">
+            Remove out-of-stock items before proceeding to checkout.
+          </p>
+        )}
+        {cart.hasInsufficientAvailability && (
+          <p className="cart-availability-notice" role="alert">
+            A cart quantity exceeds the current available stock. Reduce the quantity before
+            checkout.
+          </p>
+        )}
+        {cart.hasUnknownAvailability && !cart.isRefreshing && (
+          <AsyncState
+            type="error"
+            message="Some offer availability could not be verified. Refresh the cart before checkout."
+            onRetry={cart.retry}
+          />
+        )}
         {cart.successMessage && <p role="status">{cart.successMessage}</p>}
         <h1>
           Your Cart <span>({itemCount})</span>
@@ -90,9 +113,25 @@ export default function CartPage() {
                         <Icon name="monitor" size={17} /> {item.platform || "Digital"} <i />{" "}
                         <Icon name="globe" size={14} /> {item.region || "Region unavailable"}
                       </p>
-                      <small>
-                        <Icon name="lightning" size={17} /> Instant Delivery
-                      </small>
+                      {cart.isRefreshing ? (
+                        <small className="cart-stock-status">Checking availability…</small>
+                      ) : item.availabilityStatus === "out_of_stock" ? (
+                        <strong className="cart-stock-status" role="status">
+                          Out of stock
+                        </strong>
+                      ) : item.availabilityStatus === "unknown" ? (
+                        <strong className="cart-stock-status" role="status">
+                          Availability unavailable
+                        </strong>
+                      ) : item.availableQuantity !== undefined ? (
+                        <small className="cart-stock-available">
+                          {item.availableQuantity} available
+                        </small>
+                      ) : (
+                        <small>
+                          <Icon name="lightning" size={17} /> Instant Delivery
+                        </small>
+                      )}
                     </div>
                     <div className="cart-item-price">
                       {item.discount && <span>{item.discount}</span>}
@@ -104,7 +143,13 @@ export default function CartPage() {
                     <div className="cart-quantity" aria-label={`Quantity for ${item.title}`}>
                       <button
                         onClick={() => cart.changeQuantity(item.id, -1)}
-                        disabled={item.quantity <= 1 || cart.isMutating}
+                        disabled={
+                          item.quantity <= 1 ||
+                          cart.isMutating ||
+                          cart.isRefreshing ||
+                          item.availabilityStatus === "out_of_stock" ||
+                          item.availabilityStatus === "unknown"
+                        }
                         aria-label={`Decrease ${item.title} quantity`}
                       >
                         −
@@ -112,7 +157,15 @@ export default function CartPage() {
                       <b>{item.quantity}</b>
                       <button
                         onClick={() => cart.changeQuantity(item.id, 1)}
-                        disabled={item.quantity >= 99 || cart.isMutating}
+                        disabled={
+                          item.quantity >= 99 ||
+                          (item.availableQuantity !== undefined &&
+                            item.quantity >= item.availableQuantity) ||
+                          cart.isMutating ||
+                          cart.isRefreshing ||
+                          item.availabilityStatus === "out_of_stock" ||
+                          item.availabilityStatus === "unknown"
+                        }
                         aria-label={`Increase ${item.title} quantity`}
                       >
                         +
@@ -162,12 +215,12 @@ export default function CartPage() {
             </dl>
             <button
               className="cart-checkout"
-              disabled={!selectedItems.length}
+              disabled={!cart.canCheckout}
               onClick={() => navigate("/checkout")}
             >
               Proceed to Checkout
             </button>
-            <button className="cart-paypal" disabled={!selectedItems.length}>
+            <button className="cart-paypal" disabled={!cart.canCheckout}>
               Pay with <strong>PayPal</strong>
             </button>
             <div className="cart-security">

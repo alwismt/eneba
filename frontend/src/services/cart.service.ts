@@ -1,6 +1,7 @@
 import { apiClient } from "../api/client";
 import { API_ENDPOINTS, USE_MOCK_CART_API } from "../api/config";
 import { mockCart } from "../data/mockApi";
+import { productsService } from "./products.service";
 import {
   mapAddCartItemRequest,
   mapBackendCart,
@@ -39,7 +40,37 @@ function refreshMockTotals() {
 export const cartService = {
   async get(options: ServiceOptions = {}): Promise<Cart> {
     if (USE_MOCK_CART_API) return cloneCart(mockCartState);
-    return mapBackendCart(await apiClient.get<BackendCartDto>(API_ENDPOINTS.cart, options));
+    const cart = mapBackendCart(await apiClient.get<BackendCartDto>(API_ENDPOINTS.cart, options));
+    await Promise.all(
+      cart.items.map(async (item) => {
+        if (!item.productSlug || !item.offerId) {
+          item.availabilityStatus = "unknown";
+          return;
+        }
+
+        try {
+          const offers = await productsService.getOffers(
+            item.productSlug,
+            { platform: item.platform, region: item.regionCode },
+            options,
+          );
+          const currentOffer = offers.find((offer) => offer.id === item.offerId);
+          if (!currentOffer) {
+            item.availableQuantity = 0;
+            item.availabilityStatus = "out_of_stock";
+          } else if (currentOffer.qnt === undefined) {
+            item.availabilityStatus = "unknown";
+          } else {
+            item.availableQuantity = currentOffer.qnt;
+            item.availabilityStatus = currentOffer.qnt > 0 ? "available" : "out_of_stock";
+          }
+        } catch (error) {
+          if (options.signal?.aborted) throw error;
+          item.availabilityStatus = "unknown";
+        }
+      }),
+    );
+    return cart;
   },
   async addItem(
     request: AddCartItemRequest,

@@ -277,10 +277,32 @@ export function useCart() {
     totalsByCurrency,
     currency: selectedItems[0]?.currency ?? items[0]?.currency ?? "EUR",
     loading: query.isPending,
+    isRefreshing: query.isFetching,
     error: query.error ? getErrorMessage(query.error) : null,
     actionError: actions.actionError,
     successMessage: actions.successMessage,
     isMutating: actions.isMutating,
+    hasOutOfStockItems: items.some((item) => item.availabilityStatus === "out_of_stock"),
+    hasUnknownAvailability: items.some((item) => item.availabilityStatus === "unknown"),
+    hasInsufficientAvailability: items.some(
+      (item) =>
+        item.availabilityStatus === "available" &&
+        item.availableQuantity !== undefined &&
+        item.quantity > item.availableQuantity,
+    ),
+    canCheckout:
+      items.length > 0 &&
+      selectedItems.length > 0 &&
+      !query.isFetching &&
+      !query.error &&
+      !items.some(
+        (item) =>
+          item.availabilityStatus === "out_of_stock" ||
+          item.availabilityStatus === "unknown" ||
+          (item.availabilityStatus === "available" &&
+            item.availableQuantity !== undefined &&
+            item.quantity > item.availableQuantity),
+      ),
     isAdding: actions.isAdding,
     retry: () => void query.refetch(),
     toggleAll,
@@ -289,7 +311,16 @@ export function useCart() {
     removeSelected,
     changeQuantity: (itemId: string, amount: number) => {
       const item = items.find((current) => current.id === itemId);
-      if (item) actions.updateQuantity(itemId, Math.max(1, Math.min(99, item.quantity + amount)));
+      if (
+        item &&
+        !query.isFetching &&
+        (item.availabilityStatus === undefined || item.availabilityStatus === "available") &&
+        (amount <= 0 ||
+          item.availableQuantity === undefined ||
+          item.quantity < item.availableQuantity)
+      ) {
+        actions.updateQuantity(itemId, Math.max(1, Math.min(99, item.quantity + amount)));
+      }
     },
   };
 }

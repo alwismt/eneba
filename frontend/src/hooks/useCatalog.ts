@@ -1,11 +1,13 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { getErrorMessage } from "../api/errors";
+import { productOffersQueryKey, productQueryKey } from "../api/queryKeys";
 import { USE_BACKEND_STORE, USE_MOCK_API } from "../api/config";
 import { mockProductDetails, mockProductList } from "../data/mockApi";
 import { catalogsService } from "../services/catalogs.service";
 import { categoriesService } from "../services/categories.service";
 import { productsService } from "../services/products.service";
 import type { ProductListRequest } from "../types/catalog";
-import { useApiResource } from "./useApiResource";
+import type { ProductOfferFilters } from "../services/products.service";
 
 export function useProducts(request: ProductListRequest, enabled = true) {
   return useQuery({
@@ -18,12 +20,54 @@ export function useProducts(request: ProductListRequest, enabled = true) {
   });
 }
 
-export function useProduct(slug: string) {
-  return useApiResource(
-    (signal) => productsService.getBySlug(slug, { signal }),
-    [slug],
-    !USE_BACKEND_STORE && USE_MOCK_API ? mockProductDetails : undefined,
-  );
+export function useProduct(slug: string, filters: ProductOfferFilters = {}) {
+  const product = useQuery({
+    queryKey: productQueryKey(slug),
+    queryFn: ({ signal }) => productsService.getBySlug(slug, { signal }),
+    initialData: !USE_BACKEND_STORE && USE_MOCK_API ? mockProductDetails : undefined,
+    enabled: Boolean(slug),
+    refetchOnWindowFocus: false,
+  });
+  const platforms =
+    product.data?.platforms ??
+    Array.from(
+      new Set((product.data?.offers ?? []).map((offer) => offer.platform).filter(Boolean)),
+    ).map((name) => ({ id: name, name }));
+  const regions =
+    product.data?.regions ??
+    Array.from(
+      new Set((product.data?.offers ?? []).map((offer) => offer.region).filter(Boolean)),
+    ).map((name) => ({ id: name, name, code: name }));
+  const selectedPlatform = platforms.some((platform) => platform.name === filters.platform)
+    ? (filters.platform ?? "")
+    : (platforms[0]?.name ?? "");
+  const selectedRegion = regions.some((region) => region.code === filters.region)
+    ? (filters.region ?? "")
+    : (regions[0]?.code ?? "");
+  const effectiveFilters = { platform: selectedPlatform, region: selectedRegion };
+  const offers = useQuery({
+    queryKey: productOffersQueryKey(slug, selectedPlatform, selectedRegion),
+    queryFn: ({ signal }) => productsService.getOffers(slug, effectiveFilters, { signal }),
+    enabled: Boolean(slug) && Boolean(product.data),
+    refetchOnWindowFocus: false,
+  });
+
+  return {
+    data: product.data ? { ...product.data, offers: offers.data ?? [] } : undefined,
+    platforms,
+    regions,
+    selectedPlatform,
+    selectedRegion,
+    loading: product.isLoading,
+    error: product.error ? getErrorMessage(product.error) : null,
+    offersLoading: offers.isLoading || offers.isFetching,
+    offersError: offers.error ? getErrorMessage(offers.error) : null,
+    retry: () => {
+      void product.refetch();
+      void offers.refetch();
+    },
+    retryOffers: () => void offers.refetch(),
+  };
 }
 
 export function useStorePlatforms() {

@@ -39,12 +39,23 @@ func NewProductRepo(db *db.DatabaseConnection) ProductRepo {
 type productRow struct {
 	model.Product
 
-	OfferID         uuid.UUID       `db:"offer_id"`
-	OfferVendorID   uuid.UUID       `db:"offer_vendor_id"`
-	OfferPlatformID uuid.UUID       `db:"offer_platform_id"`
-	OfferRegionID   uuid.UUID       `db:"offer_region_id"`
-	OfferPrice      decimal.Decimal `db:"offer_price"`
-	OfferCurrency   string          `db:"offer_currency"`
+	OfferID                  uuid.UUID                `db:"offer_id"`
+	OfferVendorID            uuid.UUID                `db:"offer_vendor_id"`
+	OfferPlatformID          uuid.UUID                `db:"offer_platform_id"`
+	OfferRegionID            uuid.UUID                `db:"offer_region_id"`
+	OfferPrice               decimal.Decimal          `db:"offer_price"`
+	OfferCurrency            string                   `db:"offer_currency"`
+	OfferQnt                 uint                     `db:"offer_qnt"`
+	OfferPlatform            string                   `db:"offer_platform"`
+	OfferRegion              string                   `db:"offer_region"`
+	OfferRegionCode          string                   `db:"offer_region_code"`
+	VendorUserID             uuid.UUID                `db:"vendor_user_id"`
+	VendorName               string                   `db:"vendor_name"`
+	VendorSlug               string                   `db:"vendor_slug"`
+	VendorType               types.VendorType         `db:"vendor_type"`
+	VendorCountry            string                   `db:"vendor_country_code"`
+	VendorStatus             types.VendorStatus       `db:"vendor_status"`
+	VendorVerificationStatus types.VerificationStatus `db:"vendor_verification_status"`
 }
 
 func (r *productRepo) GetProductBySlug(ctx context.Context, slug string) (*model.Product, error) {
@@ -59,6 +70,11 @@ func (r *productRepo) GetProductBySlug(ctx context.Context, slug string) (*model
 	if err := r.roDb.GetContext(ctx, product, q, slug); err != nil {
 		return nil, logger.Errorf(ctx, err, "failed to get product by slug")
 	}
+	products := model.Products{*product}
+	if err := r.loadProductRelationships(ctx, products); err != nil {
+		return nil, err
+	}
+	*product = products[0]
 
 	return product, nil
 }
@@ -89,6 +105,9 @@ func (r *productRepo) GetProductsByCategory(ctx context.Context, category uuid.U
 	if err := r.roDb.SelectContext(ctx, &products, q, category, limit, offset); err != nil {
 		return nil, 0, logger.Errorf(ctx, err, "failed to get products")
 	}
+	if err := r.loadProductRelationships(ctx, products); err != nil {
+		return nil, 0, err
+	}
 
 	return products, total, nil
 }
@@ -107,61 +126,161 @@ func (r *productRepo) GetProducts(ctx context.Context, req request.ProductListRe
 		return nil, 0, err
 	}
 
+	productWhere := where
+	if offerWhere != "" {
+		productWhere += ` AND EXISTS (
+			SELECT 1 FROM product_offers po
+			JOIN platform pl ON pl.id = po.platform_id
+			JOIN region rg ON rg.id = po.region_id
+			WHERE po.product_id = p.id AND po.status = 'active' ` + offerWhere + `)`
+	}
 	query := fmt.Sprintf(`SELECT
 			p.*,
-			o.id AS offer_id,
-			o.vendor_id AS offer_vendor_id,
-			o.platform_id AS offer_platform_id,
-			o.region_id AS offer_region_id,
-			o.price AS offer_price,
-			o.currency AS offer_currency
+			COALESCE(o.id, '00000000-0000-0000-0000-000000000000'::uuid) AS offer_id,
+			COALESCE(o.vendor_id, '00000000-0000-0000-0000-000000000000'::uuid) AS offer_vendor_id,
+			COALESCE(o.platform_id, '00000000-0000-0000-0000-000000000000'::uuid) AS offer_platform_id,
+			COALESCE(o.region_id, '00000000-0000-0000-0000-000000000000'::uuid) AS offer_region_id,
+			COALESCE(o.price, 0) AS offer_price,
+			COALESCE(o.currency, '') AS offer_currency,
+			COALESCE(o.qnt, 0) AS offer_qnt,
+			COALESCE(o.platform_name, '') AS offer_platform,
+			COALESCE(o.region_name, '') AS offer_region,
+			COALESCE(o.region_code, '') AS offer_region_code,
+			COALESCE(o.user_id, '00000000-0000-0000-0000-000000000000'::uuid) AS vendor_user_id,
+			COALESCE(o.vendor_name, '') AS vendor_name,
+			COALESCE(o.vendor_slug, '') AS vendor_slug,
+			COALESCE(o.vendor_type, 'individual') AS vendor_type,
+			COALESCE(o.vendor_country_code, '') AS vendor_country_code,
+			COALESCE(o.vendor_status, 'pending') AS vendor_status,
+			COALESCE(o.vendor_verification_status, 'pending') AS vendor_verification_status
 		FROM product p
-		JOIN LATERAL (
+		LEFT JOIN LATERAL (
 			SELECT
 				po.id,
 				po.vendor_id,
 				po.platform_id,
 				po.region_id,
 				po.price,
-				po.currency
+				po.currency,
+				(SELECT COUNT(*) FROM product_offer_keys pok
+				 WHERE pok.product_offer_id = po.id AND pok.status = 'available') AS qnt,
+				pl.name AS platform_name,
+				rg.name AS region_name,
+				rg.code AS region_code,
+				vp.user_id,
+				vp.vendor_name,
+				vp.slug AS vendor_slug,
+				vp.vendor_type,
+				vp.country_code AS vendor_country_code,
+				vp.status AS vendor_status,
+				vp.verification_status AS vendor_verification_status
 			FROM product_offers po
 			JOIN platform pl ON pl.id = po.platform_id
 			JOIN region rg ON rg.id = po.region_id
+			JOIN vendor_profile vp ON vp.id = po.vendor_id
 			WHERE po.product_id = p.id
 			  AND po.status = 'active'
 			  %s
 			ORDER BY po.price ASC, po.id ASC
 			LIMIT 1
 		) o ON TRUE
-		WHERE p.status = 'active'
+			WHERE p.status = 'active'
 		  AND p.deleted_at IS NULL
 		  %s
 		ORDER BY %s %s, p.id DESC
-		LIMIT $%d OFFSET $%d`, offerWhere, where, sortColumn, sortOrder, len(args)+1, len(args)+2)
+		LIMIT $%d OFFSET $%d`, offerWhere, productWhere, sortColumn, sortOrder, len(args)+1, len(args)+2)
 
 	queryArgs := append([]any{}, args...)
 	queryArgs = append(queryArgs, *req.Pagination.Limit, req.Pagination.Offset())
-
 	if err = r.roDb.SelectContext(ctx, &rows, query, queryArgs...); err != nil {
 		return nil, 0, logger.Errorf(ctx, err, "failed to get products")
 	}
 
 	products := make(model.Products, 0, len(rows))
 	for _, row := range rows {
-		row.Product.ProductOffer = &model.ProductOffer{
-			ID:         row.OfferID,
-			ProductID:  row.ID,
-			VendorID:   row.OfferVendorID,
-			PlatformID: row.OfferPlatformID,
-			RegionID:   row.OfferRegionID,
-			Price:      row.OfferPrice,
-			Currency:   row.OfferCurrency,
+		if row.OfferID != uuid.Nil() {
+			row.Product.ProductOffer = &model.ProductOffer{
+				ID:         row.OfferID,
+				ProductID:  row.ID,
+				VendorID:   row.OfferVendorID,
+				PlatformID: row.OfferPlatformID,
+				RegionID:   row.OfferRegionID,
+				Price:      row.OfferPrice,
+				Currency:   row.OfferCurrency,
+				Qnt:        row.OfferQnt,
+				Platform:   &model.Platform{ID: row.OfferPlatformID, Name: row.OfferPlatform},
+				Region:     &model.Region{ID: row.OfferRegionID, Name: row.OfferRegion, Code: row.OfferRegionCode},
+				Vendor: &model.VendorProfile{
+					ID: row.OfferVendorID, UserID: row.VendorUserID, Name: row.VendorName, Slug: row.VendorSlug,
+					Type: row.VendorType, CountryCode: row.VendorCountry, Status: row.VendorStatus,
+					VerificationStatus: row.VendorVerificationStatus,
+				},
+			}
 		}
 
 		products = append(products, row.Product)
 	}
+	if err := r.loadProductRelationships(ctx, products); err != nil {
+		return nil, 0, err
+	}
 
 	return products, total, nil
+}
+
+func (r *productRepo) loadProductRelationships(ctx context.Context, products model.Products) error {
+	if len(products) == 0 {
+		return nil
+	}
+	ids := make([]uuid.UUID, len(products))
+	index := make(map[uuid.UUID]int, len(products))
+	for i := range products {
+		ids[i] = products[i].ID
+		index[products[i].ID] = i
+		products[i].Platforms = make(model.Platforms, 0)
+		products[i].Regions = make(model.Regions, 0)
+	}
+
+	platformQuery, platformArgs, err := sqlx.In(`SELECT pp.product_id, pl.id, pl.name
+		FROM product_platforms pp JOIN platform pl ON pl.id = pp.platform_id
+		WHERE pp.product_id IN (?) ORDER BY pl.name`, ids)
+	if err != nil {
+		return logger.Errorf(ctx, err, "failed to build product platforms query")
+	}
+	platformQuery = r.roDb.Rebind(platformQuery)
+	var platforms []struct {
+		ProductID uuid.UUID `db:"product_id"`
+		ID        uuid.UUID `db:"id"`
+		Name      string    `db:"name"`
+	}
+	if err := r.roDb.SelectContext(ctx, &platforms, platformQuery, platformArgs...); err != nil {
+		return logger.Errorf(ctx, err, "failed to get product platforms")
+	}
+	for _, platform := range platforms {
+		i := index[platform.ProductID]
+		products[i].Platforms = append(products[i].Platforms, model.Platform{ID: platform.ID, Name: platform.Name})
+	}
+
+	regionQuery, regionArgs, err := sqlx.In(`SELECT pr.product_id, rg.id, rg.name, rg.code
+		FROM product_region pr JOIN region rg ON rg.id = pr.region_id
+		WHERE pr.product_id IN (?) ORDER BY rg.name`, ids)
+	if err != nil {
+		return logger.Errorf(ctx, err, "failed to build product regions query")
+	}
+	regionQuery = r.roDb.Rebind(regionQuery)
+	var regions []struct {
+		ProductID uuid.UUID `db:"product_id"`
+		ID        uuid.UUID `db:"id"`
+		Name      string    `db:"name"`
+		Code      string    `db:"code"`
+	}
+	if err := r.roDb.SelectContext(ctx, &regions, regionQuery, regionArgs...); err != nil {
+		return logger.Errorf(ctx, err, "failed to get product regions")
+	}
+	for _, region := range regions {
+		i := index[region.ProductID]
+		products[i].Regions = append(products[i].Regions, model.Region{ID: region.ID, Name: region.Name, Code: region.Code})
+	}
+	return nil
 }
 
 func getProductsCount(where string, offerWhere string, args []any, r *productRepo, ctx context.Context) (uint, error) {
@@ -169,7 +288,9 @@ func getProductsCount(where string, offerWhere string, args []any, r *productRep
         FROM product p
         WHERE p.status = 'active'
           AND p.deleted_at IS NULL
-          ` + where + ` AND EXISTS (
+          ` + where
+	if offerWhere != "" {
+		countQuery += ` AND EXISTS (
               SELECT 1
               FROM product_offers po
               JOIN platform pl ON pl.id = po.platform_id
@@ -177,6 +298,7 @@ func getProductsCount(where string, offerWhere string, args []any, r *productRep
               WHERE po.product_id = p.id
                 AND po.status = 'active'
                 ` + offerWhere + ` )`
+	}
 
 	var total int64
 	if err := r.roDb.GetContext(ctx, &total, countQuery, args...); err != nil {

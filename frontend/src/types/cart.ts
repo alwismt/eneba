@@ -1,9 +1,13 @@
 export interface CartItem {
   id: string;
   offerId?: string;
+  productSlug?: string;
   currency?: string;
   platform?: string;
   region?: string;
+  regionCode?: string;
+  availableQuantity?: number;
+  availabilityStatus?: "available" | "out_of_stock" | "unknown";
   title: string;
   image: string;
   discount: string;

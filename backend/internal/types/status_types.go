@@ -31,3 +31,14 @@ const (
 	VerificationStatusVerified VerificationStatus = "verified"
 	VerificationStatusRejected VerificationStatus = "rejected"
 )
+
+type PaymentStatus string
+
+const (
+	PaymentStatusPending   PaymentStatus = "pending"
+	PaymentStatusPaid      PaymentStatus = "paid"
+	PaymentStatusFailed    PaymentStatus = "failed"
+	PaymentStatusCancelled PaymentStatus = "cancelled"
+	PaymentStatusExpired   PaymentStatus = "expired"
+	PaymentStatusRefunded  PaymentStatus = "refunded"
+)

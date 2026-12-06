@@ -17,8 +17,10 @@ var (
 	dbConn *sqlx.DB
 
 	// Repos
-	categoryRepo    repo.CategoryRepo
-	transactionRepo repo.TransactionRepo
+	categoryRepo      repo.CategoryRepo
+	transactionRepo   repo.TransactionRepo
+	productRepo       repo.ProductRepo
+	productOffersRepo repo.ProductOffersRepo
 )
 
 func TestMain(m *testing.M) {
@@ -39,4 +41,6 @@ func TestMain(m *testing.M) {
 func setupRepo() {
 	categoryRepo = repo.NewCategoryRepo(ts.DB)
 	transactionRepo = repo.NewTransactionRepository(ts.DB)
+	productRepo = repo.NewProductRepo(ts.DB)
+	productOffersRepo = repo.NewProductOffersRepo(ts.DB)
 }

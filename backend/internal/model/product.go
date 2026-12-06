@@ -26,6 +26,7 @@ type Product struct {
 	UpdatedAt time.Time  `db:"updated_at" json:"-"`
 	DeletedAt *time.Time `db:"deleted_at" json:"-"`
 
+	Platforms    Platforms     `db:"-" json:"platforms"`
+	Regions      Regions       `db:"-" json:"regions"`
 	ProductOffer *ProductOffer `db:"-" json:"productOffer,omitempty"`
-	//ProductOffers ProductOffers `db:"-" json:"productOffers,omitempty"`
 }

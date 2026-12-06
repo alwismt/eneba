@@ -17,6 +17,7 @@ type ProductOffer struct {
 	RegionID   uuid.UUID       `db:"region_id" json:"regionId"`
 	Price      decimal.Decimal `db:"price" json:"price"`
 	Currency   string          `db:"currency" json:"currency"`
+	Qnt        uint            `db:"qnt" json:"qnt"`
 	Status     string          `db:"status" json:"status,omitempty"`
 	CreatedAt  time.Time       `db:"created_at" json:"-"`
 	UpdatedAt  time.Time       `db:"updated_at" json:"-"`

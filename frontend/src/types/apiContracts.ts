@@ -71,19 +71,35 @@ export interface BackendProductOfferDto {
   regionId: string;
   price: number | string;
   currency: string;
+  qnt: number;
   status?: string;
-  platform?: { id: string; name: string } | null;
-  region?: { id: string; name: string; code: string } | null;
-  vendor?: {
-    id: string;
-    userId: string;
-    name: string;
-    slug: string;
-    vendor_type: string;
-    country_code: string;
-    status: string;
-    verification_status: string;
-  } | null;
+  platform?: BackendPlatformDto | null;
+  region?: BackendRegionDto | null;
+  vendor?: BackendVendorDto | null;
+}
+
+export interface BackendPlatformDto {
+  id: string;
+  name: string;
+  count: number;
+}
+
+export interface BackendRegionDto {
+  id: string;
+  name: string;
+  code: string;
+  count: number;
+}
+
+export interface BackendVendorDto {
+  id: string;
+  userId: string;
+  name: string;
+  slug: string;
+  vendor_type: string;
+  country_code: string;
+  status: string;
+  verification_status: string;
 }
 
 export interface BackendProductDto {
@@ -95,6 +111,9 @@ export interface BackendProductDto {
   description?: string | null;
   thumbnail?: string | null;
   releaseDate?: string | null;
+  status: string;
+  platforms: BackendPlatformDto[];
+  regions: BackendRegionDto[];
   productOffer?: BackendProductOfferDto | null;
 }
 
@@ -110,6 +129,8 @@ export interface BackendPaginationDto {
 export interface BackendProductListResponseDto {
   data: BackendProductDto[];
   pagination: BackendPaginationDto;
+  filters?: { product_types?: string[]; platform?: string; region?: string };
+  sort?: { by?: string; order?: string };
 }
 
 export interface BackendProductListRequestDto {
@@ -128,19 +149,6 @@ export interface BackendCategoryDto {
   slug: string;
   parentId?: string;
   children?: BackendCategoryDto[];
-}
-
-export interface BackendPlatformDto {
-  id: string;
-  name: string;
-  count: number;
-}
-
-export interface BackendRegionDto {
-  id: string;
-  name: string;
-  code: string;
-  count: number;
 }
 
 export interface SearchResponseDto {

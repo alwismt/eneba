@@ -71,13 +71,15 @@ export const mapProductListResponse = (dto: ProductListResponseDto): ProductList
 export const mapBackendProduct = (dto: BackendProductDto): Product => {
   const offer = dto.productOffer;
   const priceValue = offer ? Number(offer.price) : undefined;
+  const platforms = dto.platforms?.map(({ id, name }) => ({ id, name }));
+  const regions = dto.regions?.map(({ id, name, code }) => ({ id, name, code }));
 
   return {
     id: dto.id,
     slug: dto.slug,
     title: dto.name,
     productType: dto.productType,
-    platform: offer?.platformId ?? "",
+    platform: offer?.platform?.name ?? platforms?.[0]?.name ?? "",
     oldPrice: "",
     price:
       offer && priceValue !== undefined && Number.isFinite(priceValue)
@@ -91,50 +93,72 @@ export const mapBackendProduct = (dto: BackendProductDto): Product => {
     platformId: offer?.platformId,
     regionId: offer?.regionId,
     region: offer?.region?.name,
-    canAddToCart: Boolean(offer && Number.isFinite(priceValue)),
+    qnt: offer?.qnt,
+    vendor: offer?.vendor ? mapBackendVendor(offer.vendor) : undefined,
+    platforms,
+    regions,
+    canAddToCart: Boolean(
+      offer && Number.isFinite(priceValue) && offer.status === "active" && offer.qnt > 0,
+    ),
   };
 };
 
 export const mapBackendProductDetails = (
   dto: BackendProductDto,
-  offers: BackendProductOfferDto[],
+  offers: BackendProductOfferDto[] = [],
 ): ProductDetails => {
-  const mappedOffers = offers.map((offer) => {
+  const mappedOffers = mapBackendProductOffers(offers);
+  const mappedProduct = mapBackendProduct(dto);
+  const platformName = mappedProduct.platforms?.[0]?.name ?? "";
+  const regionName = mappedProduct.regions?.[0]?.name ?? "";
+
+  return {
+    ...mappedProduct,
+    slug: dto.slug,
+    description: dto.description ?? "",
+    gallery: mappedProduct.image ? [mappedProduct.image] : [],
+    platformName,
+    region: regionName,
+    releaseDate: formatReleaseDate(dto.releaseDate),
+    offers: mappedOffers,
+    relatedProducts: [],
+  };
+};
+
+export const mapBackendProductOffers = (offers: BackendProductOfferDto[]) =>
+  offers.map((offer) => {
     const priceValue = Number(offer.price);
     const platform = offer.platform?.name ?? "";
     const region = offer.region?.name ?? "";
 
     return {
       id: offer.id,
-      seller: offer.vendor?.name || "Marketplace seller",
+      seller: offer.vendor?.name ?? "",
       verified: offer.vendor?.verification_status === "verified",
       discount: "",
       price: Number.isFinite(priceValue) ? formatBackendPrice(priceValue, offer.currency) : "",
       oldPrice: "",
       mark: platform.slice(0, 2).toUpperCase() || "OFFER",
-      inStock: offer.status === "active",
+      inStock: offer.status === "active" && offer.qnt > 0,
       priceValue: Number.isFinite(priceValue) ? priceValue : undefined,
       currency: offer.currency,
       platform,
       region,
+      qnt: offer.qnt,
+      vendor: offer.vendor ? mapBackendVendor(offer.vendor) : undefined,
     };
   });
-  const primaryOffer = offers[0];
-  const mappedProduct = mapBackendProduct({ ...dto, productOffer: primaryOffer });
 
-  return {
-    ...mappedProduct,
-    slug: dto.slug,
-    platform: primaryOffer?.platform?.name ?? "",
-    description: dto.description ?? "",
-    gallery: mappedProduct.image ? [mappedProduct.image] : [],
-    platformName: primaryOffer?.platform?.name ?? "",
-    region: primaryOffer?.region?.name ?? "",
-    releaseDate: formatReleaseDate(dto.releaseDate),
-    offers: mappedOffers,
-    relatedProducts: [],
-  };
-};
+const mapBackendVendor = (vendor: NonNullable<BackendProductOfferDto["vendor"]>) => ({
+  id: vendor.id,
+  userId: vendor.userId,
+  name: vendor.name,
+  slug: vendor.slug,
+  type: vendor.vendor_type,
+  countryCode: vendor.country_code,
+  status: vendor.status,
+  verificationStatus: vendor.verification_status,
+});
 
 function resolveBackendImage(image?: string | null) {
   if (!image) return "";
@@ -251,9 +275,12 @@ export const mapBackendCart = (dto: BackendCartDto): Cart => {
     return {
       id: item.id,
       offerId: item.offerId,
+      productSlug: product?.slug,
       currency: offer?.currency ?? "EUR",
       platform: offer?.platform?.name ?? "",
       region: offer?.region?.name ?? "",
+      regionCode: offer?.region?.code,
+      availabilityStatus: "unknown" as const,
       title: product?.name ?? "Unavailable product",
       image: resolveBackendImage(product?.thumbnail),
       discount: "",

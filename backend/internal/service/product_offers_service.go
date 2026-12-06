@@ -14,7 +14,7 @@ type productOffersService struct {
 
 //mockery:generate: true
 type ProductOffersService interface {
-	GetProductOffers(ctx context.Context, productID uuid.UUID) (model.ProductOffers, error)
+	GetProductOffers(ctx context.Context, productID uuid.UUID, platform, region string) (model.ProductOffers, error)
 }
 
 func NewProductOffersService(productOffersRepo repo.ProductOffersRepo) ProductOffersService {
@@ -23,6 +23,6 @@ func NewProductOffersService(productOffersRepo repo.ProductOffersRepo) ProductOf
 	}
 }
 
-func (s *productOffersService) GetProductOffers(ctx context.Context, productID uuid.UUID) (model.ProductOffers, error) {
-	return s.productOffersRepo.GetProductOffers(ctx, productID)
+func (s *productOffersService) GetProductOffers(ctx context.Context, productID uuid.UUID, platform, region string) (model.ProductOffers, error) {
+	return s.productOffersRepo.GetProductOffers(ctx, productID, platform, region)
 }

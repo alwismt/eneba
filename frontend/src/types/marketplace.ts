@@ -16,7 +16,33 @@ export interface Product {
   platformId?: string;
   regionId?: string;
   region?: string;
+  qnt?: number;
+  vendor?: ProductVendor;
+  platforms?: ProductPlatform[];
+  regions?: ProductRegion[];
   canAddToCart?: boolean;
+}
+
+export interface ProductVendor {
+  id: string;
+  userId: string;
+  name: string;
+  slug: string;
+  type: string;
+  countryCode: string;
+  status: string;
+  verificationStatus: string;
+}
+
+export interface ProductPlatform {
+  id: string;
+  name: string;
+}
+
+export interface ProductRegion {
+  id: string;
+  name: string;
+  code: string;
 }
 
 export interface Category {
@@ -52,6 +78,8 @@ export interface SellerOffer {
   currency?: string;
   platform?: string;
   region?: string;
+  qnt?: number;
+  vendor?: ProductVendor;
 }
 
 export interface ProductDetails extends Product {
@@ -62,5 +90,7 @@ export interface ProductDetails extends Product {
   region: string;
   releaseDate: string;
   offers: SellerOffer[];
+  platforms?: ProductPlatform[];
+  regions?: ProductRegion[];
   relatedProducts: Product[];
 }

@@ -33,6 +33,7 @@ export default function CheckoutPage() {
 
   const submitPayment = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!cart.canCheckout) return;
     setProcessing(true);
     try {
       await checkout.execute({
@@ -68,6 +69,25 @@ export default function CheckoutPage() {
     >
       <div className="checkout-page">
         {checkout.error && <AsyncState type="error" message={checkout.error} />}
+        {cart.hasOutOfStockItems && (
+          <AsyncState
+            type="error"
+            message="Your cart contains out-of-stock items. Return to your cart to remove them."
+          />
+        )}
+        {cart.hasInsufficientAvailability && (
+          <AsyncState
+            type="error"
+            message="A cart quantity exceeds current available stock. Update it in your cart before checkout."
+          />
+        )}
+        {cart.hasUnknownAvailability && !cart.isRefreshing && (
+          <AsyncState
+            type="error"
+            message="Offer availability could not be verified. Refresh your cart before checkout."
+            onRetry={cart.retry}
+          />
+        )}
         <div className="checkout-topline">
           <h1>Checkout</h1>
           <ol className="checkout-progress" aria-label="Checkout progress">
@@ -190,7 +210,11 @@ export default function CheckoutPage() {
                   </div>
                 ))}
               </dl>
-              <button className="checkout-pay" type="submit">
+              <button
+                className="checkout-pay"
+                type="submit"
+                disabled={!cart.canCheckout || processing}
+              >
                 <Icon name="lock" size={20} /> Pay {formattedTotal}
               </button>
               <div className="checkout-security">

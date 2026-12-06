@@ -51,8 +51,8 @@ func (_m *ProductOffersRepo) EXPECT() *ProductOffersRepo_Expecter {
 }
 
 // GetProductOffers provides a mock function for the type ProductOffersRepo
-func (_mock *ProductOffersRepo) GetProductOffers(ctx context.Context, productID uuid.UUID) (model.ProductOffers, error) {
-	ret := _mock.Called(ctx, productID)
+func (_mock *ProductOffersRepo) GetProductOffers(ctx context.Context, productID uuid.UUID, platform, region string) (model.ProductOffers, error) {
+	ret := _mock.Called(ctx, productID, platform, region)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetProductOffers")
@@ -60,18 +60,18 @@ func (_mock *ProductOffersRepo) GetProductOffers(ctx context.Context, productID 
 
 	var r0 model.ProductOffers
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID) (model.ProductOffers, error)); ok {
-		return returnFunc(ctx, productID)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, string, string) (model.ProductOffers, error)); ok {
+		return returnFunc(ctx, productID, platform, region)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID) model.ProductOffers); ok {
-		r0 = returnFunc(ctx, productID)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, string, string) model.ProductOffers); ok {
+		r0 = returnFunc(ctx, productID, platform, region)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(model.ProductOffers)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, uuid.UUID) error); ok {
-		r1 = returnFunc(ctx, productID)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uuid.UUID, string, string) error); ok {
+		r1 = returnFunc(ctx, productID, platform, region)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -86,11 +86,12 @@ type ProductOffersRepo_GetProductOffers_Call struct {
 // GetProductOffers is a helper method to define mock.On call
 //   - ctx context.Context
 //   - productID uuid.UUID
-func (_e *ProductOffersRepo_Expecter) GetProductOffers(ctx any, productID any) *ProductOffersRepo_GetProductOffers_Call {
-	return &ProductOffersRepo_GetProductOffers_Call{Call: _e.mock.On("GetProductOffers", ctx, productID)}
+func (_e *ProductOffersRepo_Expecter) GetProductOffers(ctx any, productID any, filters ...any) *ProductOffersRepo_GetProductOffers_Call {
+	args := append([]any{ctx, productID}, filters...)
+	return &ProductOffersRepo_GetProductOffers_Call{Call: _e.mock.On("GetProductOffers", args...)}
 }
 
-func (_c *ProductOffersRepo_GetProductOffers_Call) Run(run func(ctx context.Context, productID uuid.UUID)) *ProductOffersRepo_GetProductOffers_Call {
+func (_c *ProductOffersRepo_GetProductOffers_Call) Run(run func(ctx context.Context, productID uuid.UUID, platform, region string)) *ProductOffersRepo_GetProductOffers_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -100,10 +101,9 @@ func (_c *ProductOffersRepo_GetProductOffers_Call) Run(run func(ctx context.Cont
 		if args[1] != nil {
 			arg1 = args[1].(uuid.UUID)
 		}
-		run(
-			arg0,
-			arg1,
-		)
+		platform := args.String(2)
+		region := args.String(3)
+		run(arg0, arg1, platform, region)
 	})
 	return _c
 }
@@ -113,7 +113,7 @@ func (_c *ProductOffersRepo_GetProductOffers_Call) Return(productOffers model.Pr
 	return _c
 }
 
-func (_c *ProductOffersRepo_GetProductOffers_Call) RunAndReturn(run func(ctx context.Context, productID uuid.UUID) (model.ProductOffers, error)) *ProductOffersRepo_GetProductOffers_Call {
+func (_c *ProductOffersRepo_GetProductOffers_Call) RunAndReturn(run func(ctx context.Context, productID uuid.UUID, platform, region string) (model.ProductOffers, error)) *ProductOffersRepo_GetProductOffers_Call {
 	_c.Call.Return(run)
 	return _c
 }

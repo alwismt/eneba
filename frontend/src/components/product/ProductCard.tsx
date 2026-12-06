@@ -42,6 +42,12 @@ export function ProductCard({
             productTypeLabel(product.productType)
           )}
         </p>
+        {product.vendor?.name && product.qnt !== undefined && (
+          <p className="product-card-offer-meta">
+            {product.vendor.name} <i>•</i>{" "}
+            {product.qnt > 0 ? `${product.qnt} available` : "Out of stock"}
+          </p>
+        )}
       </div>
       <button
         className="wish mobile-only"

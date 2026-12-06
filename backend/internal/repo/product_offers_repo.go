@@ -19,7 +19,7 @@ type productOffersRepo struct {
 
 //mockery:generate: true
 type ProductOffersRepo interface {
-	GetProductOffers(ctx context.Context, productID uuid.UUID) (model.ProductOffers, error)
+	GetProductOffers(ctx context.Context, productID uuid.UUID, platform, region string) (model.ProductOffers, error)
 }
 
 func NewProductOffersRepo(db *db.DatabaseConnection) ProductOffersRepo {
@@ -48,11 +48,13 @@ type productOfferRow struct {
 	VendorVerificationStatus types.VerificationStatus `db:"vendor_verification_status"`
 }
 
-func (r *productOffersRepo) GetProductOffers(ctx context.Context, productID uuid.UUID) (model.ProductOffers, error) {
+func (r *productOffersRepo) GetProductOffers(ctx context.Context, productID uuid.UUID, platform, region string) (model.ProductOffers, error) {
 	var rows []productOfferRow
 
 	q := `SELECT
 			po.*,
+			(SELECT COUNT(*) FROM product_offer_keys pok
+			 WHERE pok.product_offer_id = po.id AND pok.status = 'available') AS qnt,
 			pl.name AS platform_name,
 			r.name AS region_name,
 			r.code AS region_code,
@@ -69,9 +71,11 @@ func (r *productOffersRepo) GetProductOffers(ctx context.Context, productID uuid
 		JOIN vendor_profile vp ON vp.id = po.vendor_id
 		WHERE po.product_id = $1
 		  AND po.status = 'active'
+		  AND ($2 = '' OR pl.name = $2)
+		  AND ($3 = '' OR r.code = $3)
 		ORDER BY po.price ASC, po.id ASC`
 
-	if err := r.roDb.SelectContext(ctx, &rows, q, productID); err != nil {
+	if err := r.roDb.SelectContext(ctx, &rows, q, productID, platform, region); err != nil {
 		return nil, logger.Errorf(ctx, err, "failed to get product offers for product %s", productID)
 	}
 

@@ -18,6 +18,7 @@ func (c *controller) AddToCart(w http.ResponseWriter, r *http.Request, s *model.
 	ctx := r.Context()
 
 	req := new(request.AddToCartRequest)
+
 	if err := httpx.MustDecodeJson(w, r, req); err != nil {
 		return
 	}
@@ -64,11 +65,13 @@ func (c *controller) UpdateCartItem(w http.ResponseWriter, r *http.Request, s *m
 	if err := httpx.MustDecodeJson(w, r, req); err != nil {
 		return
 	}
+
 	if err := validator.New().Struct(req); err != nil {
 		_ = logger.Errorf(ctx, err, "Validation error")
 		_ = httpx.SendJson(w, http.StatusBadRequest, httpx.ValidationErrorsToMap(err))
 		return
 	}
+
 	if err := c.cartService.UpdateCartItem(ctx, cartItem.ID, s.UserID, req); err != nil {
 		writeCartItemError(w, ctx, err)
 		return

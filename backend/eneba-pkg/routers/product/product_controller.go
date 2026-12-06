@@ -54,7 +54,8 @@ func (c *controller) GetProductBySlug(w http.ResponseWriter, r *http.Request, pr
 func (c *controller) GetProductOffers(w http.ResponseWriter, r *http.Request, product *model.Product) {
 	ctx := r.Context()
 
-	offers, err := c.productOffersService.GetProductOffers(ctx, product.ID)
+	query := r.URL.Query()
+	offers, err := c.productOffersService.GetProductOffers(ctx, product.ID, query.Get("platform"), query.Get("region"))
 	if err != nil {
 		_ = logger.Error(ctx, err, "failed to get offers by product")
 		httpx.SendError(w, httpx.ErrBadRequest)

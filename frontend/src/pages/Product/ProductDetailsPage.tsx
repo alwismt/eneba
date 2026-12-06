@@ -12,47 +12,38 @@ import { getProductPath } from "../../utils/productRoutes";
 export default function ProductDetailsPage() {
   const navigate = useNavigate();
   const { productSlug = "" } = useParams();
-  const productState = useProduct(productSlug);
-  const productDescription = useMemo(
-    () => sanitizeHtml(productState.data?.description ?? ""),
-    [productState.data?.description],
-  );
   const cart = useCartActions();
   const [menuOpen, setMenuOpen] = useState(false);
   const [wishlisted, setWishlisted] = useState(false);
   const [activeTab, setActiveTab] = useState("Product Information");
   const [heroImage, setHeroImage] = useState("");
+  const [platformFilter, setPlatformFilter] = useState("");
   const [selectedRegion, setSelectedRegion] = useState("");
-  const availableRegions = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          (productState.data?.offers ?? [])
-            .map((offer) => offer.region)
-            .filter((region): region is string => Boolean(region)),
-        ),
-      ),
-    [productState.data?.offers],
+  const productState = useProduct(productSlug, {
+    platform: platformFilter,
+    region: selectedRegion,
+  });
+  const productDescription = useMemo(
+    () => sanitizeHtml(productState.data?.description ?? ""),
+    [productState.data?.description],
   );
-  const regionOffers =
-    productState.data?.offers.filter(
-      (offer) => !selectedRegion || offer.region === selectedRegion,
-    ) ?? [];
-  const selectedOffer = regionOffers[0];
+  const regionLabel =
+    productState.regions.find((region) => region.code === productState.selectedRegion)?.name ??
+    productState.data?.region ??
+    "";
+  const offers = productState.data?.offers ?? [];
+  const selectedOffer = offers[0];
 
   useEffect(() => {
     setHeroImage(productState.data?.gallery[0] ?? "");
   }, [productState.data]);
 
-  useEffect(() => {
-    setSelectedRegion((current) =>
-      availableRegions.includes(current) ? current : (availableRegions[0] ?? ""),
-    );
-  }, [availableRegions]);
-
   const addToCart = async (offer?: SellerOffer, navigateToCart = true) => {
     if (!productState.data) return;
     const selectedProductOffer = offer ?? selectedOffer;
+    if (!selectedProductOffer?.inStock || productState.offersLoading || productState.offersError) {
+      return;
+    }
     const product: Product = selectedProductOffer
       ? {
           ...productState.data,
@@ -62,7 +53,10 @@ export default function ProductDetailsPage() {
           currency: selectedProductOffer.currency ?? productState.data.currency,
           platform: selectedProductOffer.platform ?? productState.data.platform,
           region: selectedProductOffer.region ?? productState.data.region,
-          canAddToCart: selectedProductOffer.inStock,
+          canAddToCart:
+            selectedProductOffer.inStock &&
+            !productState.offersLoading &&
+            !productState.offersError,
         }
       : productState.data;
     const added = await cart.addProduct(product);
@@ -129,27 +123,42 @@ export default function ProductDetailsPage() {
           <div className="product-summary">
             <h1>{product.title}</h1>
             <div className="product-platform">
-              <Icon name="windows" size={20} />
-              <span>
-                {selectedOffer?.platform ||
-                  product.platformName ||
-                  product.platform ||
-                  "Platform unavailable"}
-              </span>
+              {productState.platforms.length > 0 ? (
+                <label className="product-region-select">
+                  <span>Platform</span>
+                  <span className="product-region-control">
+                    <Icon name="windows" size={20} />
+                    <select
+                      value={productState.selectedPlatform}
+                      onChange={(event) => setPlatformFilter(event.target.value)}
+                      aria-label="Choose product platform"
+                    >
+                      {productState.platforms.map((platform) => (
+                        <option key={platform.id} value={platform.name}>
+                          {platform.name}
+                        </option>
+                      ))}
+                    </select>
+                    <Icon name="chevronDown" size={18} />
+                  </span>
+                </label>
+              ) : (
+                <span>{product.platformName || product.platform || "Platform unavailable"}</span>
+              )}
             </div>
-            {availableRegions.length > 0 && (
+            {productState.regions.length > 0 && (
               <label className="product-region-select">
                 <span>Region</span>
                 <span className="product-region-control">
                   <Icon name="globe" size={20} />
                   <select
-                    value={selectedRegion}
+                    value={productState.selectedRegion}
                     onChange={(event) => setSelectedRegion(event.target.value)}
                     aria-label="Choose product region"
                   >
-                    {availableRegions.map((region) => (
-                      <option key={region} value={region}>
-                        {region}
+                    {productState.regions.map((region) => (
+                      <option key={region.id} value={region.code}>
+                        {region.name}
                       </option>
                     ))}
                   </select>
@@ -166,7 +175,7 @@ export default function ProductDetailsPage() {
               </span>
               <span>
                 <Icon name="globe" size={18} />
-                {selectedRegion || product.region || "Region details unavailable"}
+                {regionLabel || "Region details unavailable"}
               </span>
             </div>
           </div>
@@ -177,16 +186,33 @@ export default function ProductDetailsPage() {
               <strong>{selectedOffer?.price ?? product.price}</strong>
               {selectedOffer?.oldPrice && <del>{selectedOffer.oldPrice}</del>}
             </div>
+            {selectedOffer?.qnt === 0 && (
+              <p className="product-availability out-of-stock" role="status">
+                Out of stock
+              </p>
+            )}
             <button
               className="purchase-cart"
-              disabled={!selectedOffer?.inStock || cart.isAdding || cart.isCheckingSession}
+              disabled={
+                !selectedOffer?.inStock ||
+                productState.offersLoading ||
+                Boolean(productState.offersError) ||
+                cart.isAdding ||
+                cart.isCheckingSession
+              }
               onClick={() => void addToCart(selectedOffer)}
             >
               <Icon name="cart" size={22} /> {cart.isAdding ? "Adding…" : "Add to Cart"}
             </button>
             <button
               className="purchase-buy"
-              disabled={!selectedOffer?.inStock || cart.isAdding || cart.isCheckingSession}
+              disabled={
+                !selectedOffer?.inStock ||
+                productState.offersLoading ||
+                Boolean(productState.offersError) ||
+                cart.isAdding ||
+                cart.isCheckingSession
+              }
               onClick={() => void addToCart(selectedOffer)}
             >
               <Icon name="lightning" size={21} /> Buy Now
@@ -202,53 +228,81 @@ export default function ProductDetailsPage() {
 
         <section className="offers-section">
           <div className="offers-heading">
-            <h2>Available Offers ({regionOffers.length})</h2>
+            <h2>Available Offers ({offers.length})</h2>
           </div>
           <div className="offer-list">
-            {regionOffers.map((offer) => (
-              <article className="offer-row" key={offer.id}>
-                <span
-                  className={`seller-mark offer-seller-mark seller-${offer.mark.toLowerCase().replace(" ", "-")}`}
-                >
-                  {offer.mark === "game" ? <Icon name="games" size={32} /> : offer.mark}
-                </span>
-                <strong className="seller-name">
-                  {offer.seller}
-                  {offer.verified && (
-                    <span className="seller-verified" title="Verified store">
-                      <Icon name="shield" size={15} />
-                      Verified store
-                    </span>
+            {productState.offersError ? (
+              <AsyncState
+                type="error"
+                message={productState.offersError}
+                onRetry={productState.retryOffers}
+              />
+            ) : productState.offersLoading ? (
+              <AsyncState type="loading" />
+            ) : offers.length === 0 ? (
+              <AsyncState type="empty" message="No offers are available for this selection." />
+            ) : (
+              offers.map((offer) => (
+                <article className="offer-row" key={offer.id}>
+                  <span
+                    className={`seller-mark offer-seller-mark seller-${offer.mark.toLowerCase().replace(" ", "-")}`}
+                  >
+                    {offer.mark === "game" ? <Icon name="games" size={32} /> : offer.mark}
+                  </span>
+                  <strong className="seller-name">
+                    {offer.seller}
+                    {offer.verified && (
+                      <span className="seller-verified" title="Verified store">
+                        <Icon name="shield" size={15} />
+                        Verified store
+                      </span>
+                    )}
+                  </strong>
+                  {offer.discount ? (
+                    <span className="offer-discount">{offer.discount}</span>
+                  ) : (
+                    <span className="offer-discount-placeholder" />
                   )}
-                </strong>
-                {offer.discount ? (
-                  <span className="offer-discount">{offer.discount}</span>
-                ) : (
-                  <span className="offer-discount-placeholder" />
-                )}
-                <div className="offer-price">
-                  <strong>{offer.price}</strong>
-                  {offer.oldPrice && <del>{offer.oldPrice}</del>}
-                </div>
-                <b className="offer-stock">{offer.inStock ? "In stock" : "Unavailable"}</b>
-                <div className="offer-actions">
-                  <button
-                    className="offer-add-cart"
-                    disabled={!offer.inStock || cart.isAdding || cart.isCheckingSession}
-                    onClick={() => void addToCart(offer, false)}
-                  >
-                    {cart.isAdding ? "Adding…" : "Add to Cart"}
-                  </button>
-                  <button
-                    className="offer-buy-now"
-                    disabled={!offer.inStock || cart.isAdding || cart.isCheckingSession}
-                    onClick={() => void addToCart(offer)}
-                  >
-                    Buy Now
-                  </button>
-                </div>
-              </article>
-            ))}
+                  <div className="offer-price">
+                    <strong>{offer.price}</strong>
+                    {offer.oldPrice && <del>{offer.oldPrice}</del>}
+                  </div>
+                  <b className="offer-stock">
+                    {offer.qnt === 0 || (offer.qnt === undefined && !offer.inStock)
+                      ? "Out of stock"
+                      : "Available"}
+                  </b>
+                  <div className="offer-actions">
+                    <button
+                      className="offer-add-cart"
+                      disabled={
+                        !offer.inStock ||
+                        productState.offersLoading ||
+                        Boolean(productState.offersError) ||
+                        cart.isAdding ||
+                        cart.isCheckingSession
+                      }
+                      onClick={() => void addToCart(offer, false)}
+                    >
+                      {cart.isAdding ? "Adding…" : "Add to Cart"}
+                    </button>
+                    <button
+                      className="offer-buy-now"
+                      disabled={
+                        !offer.inStock ||
+                        productState.offersLoading ||
+                        Boolean(productState.offersError) ||
+                        cart.isAdding ||
+                        cart.isCheckingSession
+                      }
+                      onClick={() => void addToCart(offer)}
+                    >
+                      Buy Now
+                    </button>
+                  </div>
+                </article>
+              ))
+            )}
           </div>
         </section>
 
@@ -287,13 +341,17 @@ export default function ProductDetailsPage() {
                       <dt>
                         <Icon name="monitor" size={19} /> Platform
                       </dt>
-                      <dd>{product.platformName}</dd>
+                      <dd>
+                        {productState.selectedPlatform ||
+                          product.platformName ||
+                          "Platform unavailable"}
+                      </dd>
                     </div>
                     <div>
                       <dt>
                         <Icon name="mapPin" size={19} /> Activation region
                       </dt>
-                      <dd>{selectedRegion || product.region || "Region unavailable"}</dd>
+                      <dd>{regionLabel || "Region unavailable"}</dd>
                     </div>
                     <div>
                       <dt>

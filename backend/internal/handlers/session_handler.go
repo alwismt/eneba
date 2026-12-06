@@ -70,7 +70,7 @@ func (h *sessionHandler) getLoggedInSession(r *http.Request) (*model.LoggedInSes
 	tokenHash := sha256.Sum256([]byte(cookie.Value))
 	session, err := h.authRepo.GetByTokenHash(r.Context(), tokenHash[:])
 	if err != nil {
-		return nil, err
+		return nil, logger.Errorf(r.Context(), err, "failed to get session by token hash")
 	}
 	user, err := h.userRepo.GetUserById(r.Context(), session.UserID)
 	if err != nil {

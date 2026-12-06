@@ -9,6 +9,7 @@ import (
 	"github.com/alwismt/eneba/eneba-pkg/routers/category"
 	"github.com/alwismt/eneba/eneba-pkg/routers/product"
 	"github.com/alwismt/eneba/eneba-pkg/routers/status"
+	"github.com/alwismt/eneba/eneba-pkg/routers/user"
 	"github.com/alwismt/eneba/internal/middleware"
 )
 
@@ -27,6 +28,7 @@ func registerRoutes(r chi.Router) {
 	status.Register(r)
 	category.Register(r)
 	product.Register(r)
+	user.Register(r)
 }
 
 func registerHandlers(h http.Handler) http.Handler {

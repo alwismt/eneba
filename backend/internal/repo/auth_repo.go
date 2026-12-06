@@ -32,8 +32,11 @@ type authRepo struct {
 	roDb *sqlx.DB
 }
 
-func NewAuthRepo(dbConn *db.DatabaseConnection) AuthRepo {
-	return &authRepo{rwDb: dbConn.RwDb}
+func NewAuthRepo(db *db.DatabaseConnection) AuthRepo {
+	return &authRepo{
+		rwDb: db.RwDb,
+		roDb: db.RoDb,
+	}
 }
 
 func (r *authRepo) CreateSessionWithTx(ctx context.Context, tx sqlx.ExecerContext, userID uuid.UUID, tokenHash []byte, expiresAt time.Time, userAgent, ipAddress string) error {

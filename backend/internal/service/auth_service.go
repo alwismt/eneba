@@ -227,33 +227,41 @@ func (s *authService) ResetPassword(ctx context.Context, token, password string)
 	if token == "" {
 		return ErrInvalidRequest
 	}
+
 	if err := validatePassword(password); err != nil {
-		return err
+		return logger.Errorf(ctx, err, "failed to validate password reset password")
 	}
+
 	passwordHash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
 		return logger.Errorf(ctx, err, "failed to hash password reset password")
 	}
+
 	hash := sha256.Sum256([]byte(token))
 	tx, err := s.transactionRepo.BeginTransaction(ctx)
 	if err != nil {
-		return err
+		return logger.Errorf(ctx, err, "failed to start password reset transaction")
 	}
+
 	defer func() {
 		if !tx.CanCommit {
 			tx.End()
 		}
 	}()
+
 	userID, err := s.authRepo.GetPasswordResetUserIDWithTx(ctx, tx.Transaction, hash[:])
 	if err == nil {
 		err = s.userRepo.UpdatePasswordHashWithTx(ctx, tx.Transaction, userID, string(passwordHash))
 	}
+
 	if err == nil {
 		err = s.authRepo.CompletePasswordResetWithTx(ctx, tx.Transaction, userID, hash[:])
 	}
+
 	if err != nil {
-		return err
+		return logger.Errorf(ctx, err, "failed to complete password reset")
 	}
+
 	tx.CanCommit = true
 	tx.End()
 	return nil

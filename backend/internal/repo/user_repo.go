@@ -34,8 +34,11 @@ type userRepo struct {
 	roDb *sqlx.DB
 }
 
-func NewUserRepo(dbConn *db.DatabaseConnection) UserRepo {
-	return &userRepo{rwDb: dbConn.RwDb, roDb: dbConn.RoDb}
+func NewUserRepo(db *db.DatabaseConnection) UserRepo {
+	return &userRepo{
+		rwDb: db.RwDb,
+		roDb: db.RoDb,
+	}
 }
 
 func (r *userRepo) AddUserWithTx(ctx context.Context, tx sqlx.QueryerContext, user *model.User) error {

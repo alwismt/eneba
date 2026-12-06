@@ -30,6 +30,7 @@ type CheckoutItem struct {
 
 //mockery:generate: true
 type OrderItemsRepo interface {
+	GetOrderItemsByOrderID(ctx context.Context, orderID uuid.UUID) (model.OrderItems, error)
 	GetCartItemsForCheckoutWithTx(ctx context.Context, tx *sqlx.Tx, userID uuid.UUID, cartItemIDs []uuid.UUID) ([]CheckoutItem, error)
 	CreateOrderItemsWithTx(ctx context.Context, tx *sqlx.Tx, orderID uuid.UUID, items []CheckoutItem) (model.OrderItems, error)
 	ReserveStockWithTx(ctx context.Context, tx *sqlx.Tx, items []CheckoutItem) error
@@ -37,13 +38,28 @@ type OrderItemsRepo interface {
 }
 
 type orderItemsRepo struct {
-	rwDb *sqlx.DB
+	roDb *sqlx.DB
 }
 
 func NewOrderItemsRepo(db *db.DatabaseConnection) OrderItemsRepo {
 	return &orderItemsRepo{
-		rwDb: db.RwDb,
+		roDb: db.RoDb,
 	}
+}
+
+func (r *orderItemsRepo) GetOrderItemsByOrderID(ctx context.Context, orderID uuid.UUID) (model.OrderItems, error) {
+	items := make(model.OrderItems, 0)
+	q := `SELECT id, order_id, product_offer_id, product_id, product_name, platform_name, region_name,
+		unit_price, quantity, total_price, fulfillment_status, created_at, updated_at
+		FROM order_items
+		WHERE order_id = $1
+		ORDER BY created_at, id`
+
+	if err := r.roDb.SelectContext(ctx, &items, q, orderID); err != nil {
+		return nil, logger.Errorf(ctx, err, "failed to get order items for order %s", orderID)
+	}
+
+	return items, nil
 }
 
 func (r *orderItemsRepo) GetCartItemsForCheckoutWithTx(ctx context.Context, tx *sqlx.Tx, userID uuid.UUID, cartItemIDs []uuid.UUID) ([]CheckoutItem, error) {

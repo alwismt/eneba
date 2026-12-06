@@ -19,6 +19,7 @@ var ErrInvalidCheckoutRequest = errors.New("invalid checkout request")
 //mockery:generate: true
 type OrderService interface {
 	Checkout(ctx context.Context, req *request.CheckoutRequest, userID uuid.UUID) (*model.Order, error)
+	GetOrderByID(ctx context.Context, orderID, userID uuid.UUID) (*model.Order, error)
 }
 
 type orderService struct {
@@ -112,6 +113,24 @@ func (s *orderService) Checkout(ctx context.Context, req *request.CheckoutReques
 
 	tx.CanCommit = true
 	tx.End()
+	return order, nil
+}
+
+func (s *orderService) GetOrderByID(ctx context.Context, orderID, userID uuid.UUID) (*model.Order, error) {
+	if orderID == uuid.Nil() || userID == uuid.Nil() {
+		return nil, logger.Errorf(ctx, httpx.ErrBadRequest, "Invalid order or user ID")
+	}
+
+	order, err := s.ordersRepo.GetOrderByID(ctx, userID, orderID)
+	if err != nil {
+		return nil, logger.Errorf(ctx, err, "failed to load order %s for user %s", orderID, userID)
+	}
+
+	order.Items, err = s.orderItemsRepo.GetOrderItemsByOrderID(ctx, order.ID)
+	if err != nil {
+		return nil, logger.Errorf(ctx, err, "failed to load order items for order %s", order.ID)
+	}
+
 	return order, nil
 }
 

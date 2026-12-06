@@ -10,6 +10,7 @@ import (
 	"context"
 	"uuid"
 
+	"github.com/alwismt/eneba/internal/httpx/request"
 	"github.com/alwismt/eneba/internal/model"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -50,8 +51,150 @@ func (_m *ProductRepo) EXPECT() *ProductRepo_Expecter {
 	return &ProductRepo_Expecter{mock: &_m.Mock}
 }
 
+// GetProductBySlug provides a mock function for the type ProductRepo
+func (_mock *ProductRepo) GetProductBySlug(ctx context.Context, slug string) (*model.Product, error) {
+	ret := _mock.Called(ctx, slug)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetProductBySlug")
+	}
+
+	var r0 *model.Product
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*model.Product, error)); ok {
+		return returnFunc(ctx, slug)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *model.Product); ok {
+		r0 = returnFunc(ctx, slug)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.Product)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, slug)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// ProductRepo_GetProductBySlug_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetProductBySlug'
+type ProductRepo_GetProductBySlug_Call struct {
+	*mock.Call
+}
+
+// GetProductBySlug is a helper method to define mock.On call
+//   - ctx context.Context
+//   - slug string
+func (_e *ProductRepo_Expecter) GetProductBySlug(ctx any, slug any) *ProductRepo_GetProductBySlug_Call {
+	return &ProductRepo_GetProductBySlug_Call{Call: _e.mock.On("GetProductBySlug", ctx, slug)}
+}
+
+func (_c *ProductRepo_GetProductBySlug_Call) Run(run func(ctx context.Context, slug string)) *ProductRepo_GetProductBySlug_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *ProductRepo_GetProductBySlug_Call) Return(product *model.Product, err error) *ProductRepo_GetProductBySlug_Call {
+	_c.Call.Return(product, err)
+	return _c
+}
+
+func (_c *ProductRepo_GetProductBySlug_Call) RunAndReturn(run func(ctx context.Context, slug string) (*model.Product, error)) *ProductRepo_GetProductBySlug_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetProducts provides a mock function for the type ProductRepo
+func (_mock *ProductRepo) GetProducts(ctx context.Context, req request.ProductListRequest) (model.Products, uint, error) {
+	ret := _mock.Called(ctx, req)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetProducts")
+	}
+
+	var r0 model.Products
+	var r1 uint
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, request.ProductListRequest) (model.Products, uint, error)); ok {
+		return returnFunc(ctx, req)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, request.ProductListRequest) model.Products); ok {
+		r0 = returnFunc(ctx, req)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(model.Products)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, request.ProductListRequest) uint); ok {
+		r1 = returnFunc(ctx, req)
+	} else {
+		r1 = ret.Get(1).(uint)
+	}
+	if returnFunc, ok := ret.Get(2).(func(context.Context, request.ProductListRequest) error); ok {
+		r2 = returnFunc(ctx, req)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
+}
+
+// ProductRepo_GetProducts_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetProducts'
+type ProductRepo_GetProducts_Call struct {
+	*mock.Call
+}
+
+// GetProducts is a helper method to define mock.On call
+//   - ctx context.Context
+//   - req request.ProductListRequest
+func (_e *ProductRepo_Expecter) GetProducts(ctx any, req any) *ProductRepo_GetProducts_Call {
+	return &ProductRepo_GetProducts_Call{Call: _e.mock.On("GetProducts", ctx, req)}
+}
+
+func (_c *ProductRepo_GetProducts_Call) Run(run func(ctx context.Context, req request.ProductListRequest)) *ProductRepo_GetProducts_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 request.ProductListRequest
+		if args[1] != nil {
+			arg1 = args[1].(request.ProductListRequest)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *ProductRepo_GetProducts_Call) Return(products model.Products, v uint, err error) *ProductRepo_GetProducts_Call {
+	_c.Call.Return(products, v, err)
+	return _c
+}
+
+func (_c *ProductRepo_GetProducts_Call) RunAndReturn(run func(ctx context.Context, req request.ProductListRequest) (model.Products, uint, error)) *ProductRepo_GetProducts_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetProductsByCategory provides a mock function for the type ProductRepo
-func (_mock *ProductRepo) GetProductsByCategory(ctx context.Context, category uuid.UUID, limit uint, offset uint) (model.Products, error) {
+func (_mock *ProductRepo) GetProductsByCategory(ctx context.Context, category uuid.UUID, limit uint, offset uint) (model.Products, uint, error) {
 	ret := _mock.Called(ctx, category, limit, offset)
 
 	if len(ret) == 0 {
@@ -59,8 +202,9 @@ func (_mock *ProductRepo) GetProductsByCategory(ctx context.Context, category uu
 	}
 
 	var r0 model.Products
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, uint, uint) (model.Products, error)); ok {
+	var r1 uint
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, uint, uint) (model.Products, uint, error)); ok {
 		return returnFunc(ctx, category, limit, offset)
 	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, uint, uint) model.Products); ok {
@@ -70,12 +214,17 @@ func (_mock *ProductRepo) GetProductsByCategory(ctx context.Context, category uu
 			r0 = ret.Get(0).(model.Products)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, uuid.UUID, uint, uint) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uuid.UUID, uint, uint) uint); ok {
 		r1 = returnFunc(ctx, category, limit, offset)
 	} else {
-		r1 = ret.Error(1)
+		r1 = ret.Get(1).(uint)
 	}
-	return r0, r1
+	if returnFunc, ok := ret.Get(2).(func(context.Context, uuid.UUID, uint, uint) error); ok {
+		r2 = returnFunc(ctx, category, limit, offset)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
 }
 
 // ProductRepo_GetProductsByCategory_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetProductsByCategory'
@@ -120,12 +269,12 @@ func (_c *ProductRepo_GetProductsByCategory_Call) Run(run func(ctx context.Conte
 	return _c
 }
 
-func (_c *ProductRepo_GetProductsByCategory_Call) Return(products model.Products, err error) *ProductRepo_GetProductsByCategory_Call {
-	_c.Call.Return(products, err)
+func (_c *ProductRepo_GetProductsByCategory_Call) Return(products model.Products, v uint, err error) *ProductRepo_GetProductsByCategory_Call {
+	_c.Call.Return(products, v, err)
 	return _c
 }
 
-func (_c *ProductRepo_GetProductsByCategory_Call) RunAndReturn(run func(ctx context.Context, category uuid.UUID, limit uint, offset uint) (model.Products, error)) *ProductRepo_GetProductsByCategory_Call {
+func (_c *ProductRepo_GetProductsByCategory_Call) RunAndReturn(run func(ctx context.Context, category uuid.UUID, limit uint, offset uint) (model.Products, uint, error)) *ProductRepo_GetProductsByCategory_Call {
 	_c.Call.Return(run)
 	return _c
 }

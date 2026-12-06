@@ -6,6 +6,8 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/alwismt/eneba/internal/httpx"
+	"github.com/alwismt/eneba/internal/logger"
 	"github.com/alwismt/eneba/internal/program"
 )
 
@@ -54,7 +56,7 @@ func corsAllowedOriginsFromEnv() string {
 	if v := os.Getenv(prefix + "_CORS_ALLOWED_ORIGINS"); v != "" {
 		return v
 	}
-	// Fall back to API_ prefix for merchant/payment when only that is set.
+	// Fall back to API_ prefix.
 	if prefix != "API" {
 		return os.Getenv("API_CORS_ALLOWED_ORIGINS")
 	}
@@ -67,7 +69,7 @@ func CORSMiddleware() func(http.Handler) http.Handler {
 			origin := r.Header.Get("Origin")
 
 			if origin != "" {
-				if !isAllowedOrigin(origin) {
+				if !IsAllowedOrigin(origin) {
 					http.Error(w, "CORS: Origin not allowed", http.StatusForbidden)
 					return
 				}
@@ -93,13 +95,20 @@ func setCORSHeaders(w http.ResponseWriter, origin string) {
 	w.Header().Set("Vary", "Origin")
 }
 
-func isAllowedOrigin(origin string) bool {
+func IsAllowedOrigin(origin string) bool {
 	_, ok := loadAllowedOrigins()[origin]
 	return ok
 }
 
-// resetAllowedOriginsForTest clears the cached allowlist so tests can change env.
-func resetAllowedOriginsForTest() {
-	allowedOriginsOnce = sync.Once{}
-	allowedOrigins = nil
+func RequireAllowedOrigin(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		origin := r.Header.Get("Origin")
+		if origin == "" || !IsAllowedOrigin(origin) {
+			if err := httpx.SendJson(w, http.StatusForbidden, httpx.StatusResponse{Status: "error", Message: "forbidden"}); err != nil {
+				_ = logger.Error(r.Context(), err, "failed to send forbidden response")
+			}
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }

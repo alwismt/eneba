@@ -10,6 +10,7 @@ require (
 	github.com/lib/pq v1.12.3
 	github.com/lmittmann/tint v1.2.1
 	github.com/stretchr/testify v1.12.1
+	golang.org/x/crypto v0.48.0
 )
 
 require (

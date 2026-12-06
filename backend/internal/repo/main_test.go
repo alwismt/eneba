@@ -17,7 +17,8 @@ var (
 	dbConn *sqlx.DB
 
 	// Repos
-	categoryRepo repo.CategoryRepo
+	categoryRepo    repo.CategoryRepo
+	transactionRepo repo.TransactionRepo
 )
 
 func TestMain(m *testing.M) {
@@ -37,4 +38,5 @@ func TestMain(m *testing.M) {
 
 func setupRepo() {
 	categoryRepo = repo.NewCategoryRepo(ts.DB)
+	transactionRepo = repo.NewTransactionRepository(ts.DB)
 }

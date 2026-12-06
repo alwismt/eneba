@@ -8,6 +8,9 @@ type Repo struct {
 	ProductOffersRepo repo.ProductOffersRepo
 	PlatformRepo      repo.PlatformRepo
 	RegionRepo        repo.RegionRepo
+	AuthRepo          repo.AuthRepo
+	UserRepo          repo.UserRepo
+	TransactionRepo   repo.TransactionRepo
 }
 
 func NewRepository() *Repo {
@@ -17,5 +20,8 @@ func NewRepository() *Repo {
 		ProductOffersRepo: repo.NewProductOffersRepo(appEnv.dbConn),
 		PlatformRepo:      repo.NewPlatformRepo(appEnv.dbConn),
 		RegionRepo:        repo.NewRegionRepo(appEnv.dbConn),
+		AuthRepo:          repo.NewAuthRepo(appEnv.dbConn),
+		UserRepo:          repo.NewUserRepo(appEnv.dbConn),
+		TransactionRepo:   repo.NewTransactionRepository(appEnv.dbConn),
 	}
 }

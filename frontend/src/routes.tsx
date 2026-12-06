@@ -1,4 +1,9 @@
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, Navigate, useLocation } from "react-router";
+import type { ReactNode } from "react";
+import AsyncState from "./components/common/AsyncState";
+import { getErrorMessage } from "./api/errors";
+import { useAuthenticationSession } from "./hooks/useAuthentication";
+import { useAuthStore } from "./stores/authStore";
 import CheckEmailPage from "./pages/Auth/CheckEmailPage";
 import EmailVerificationPage from "./pages/Auth/EmailVerificationPage";
 import ForgotPasswordPage from "./pages/Auth/ForgotPasswordPage";
@@ -31,11 +36,19 @@ export const router = createBrowserRouter([
   },
   {
     path: "/checkout",
-    Component: CheckoutPage,
+    Component: () => (
+      <RequireAuthentication>
+        <CheckoutPage />
+      </RequireAuthentication>
+    ),
   },
   {
     path: "/order-confirmation",
-    Component: OrderConfirmationPage,
+    Component: () => (
+      <RequireAuthentication>
+        <OrderConfirmationPage />
+      </RequireAuthentication>
+    ),
   },
   {
     path: "/login",
@@ -66,3 +79,27 @@ export const router = createBrowserRouter([
     Component: ProductDetailsPage,
   },
 ]);
+
+function RequireAuthentication({ children }: { children: ReactNode }) {
+  const location = useLocation();
+  const status = useAuthStore((state) => state.status);
+  const session = useAuthenticationSession();
+
+  if (status === "initializing") {
+    return session.error ? (
+      <AsyncState
+        type="error"
+        message={getErrorMessage(session.error)}
+        onRetry={() => void session.refetch()}
+      />
+    ) : (
+      <AsyncState type="loading" message="Checking your session…" />
+    );
+  }
+
+  if (status !== "authenticated") {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  return children;
+}

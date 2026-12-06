@@ -1,8 +1,8 @@
 /**
  * Backend transport contracts.
  *
- * These types describe the placeholder REST boundary only. Keep them isolated
- * from UI models so services can adapt them when the real backend contract is known.
+ * These types describe backend transport contracts. Keep them isolated from UI models
+ * so services can adapt them without exposing wire formats to pages.
  */
 export interface ProductDto {
   id?: string;
@@ -164,14 +164,15 @@ export interface HomeContentDto {
 
 export interface UserProfileDto {
   id: string;
-  name: string;
+  firstName: string;
+  lastName: string;
   email: string;
-  initials: string;
+  emailVerified: boolean;
 }
 
-export interface AuthSessionDto {
-  user: UserProfileDto;
-  accessToken: string;
+export interface AuthStatusDto {
+  status: "ok" | "error";
+  message: string;
 }
 
 export interface LoginRequestDto {
@@ -180,9 +181,11 @@ export interface LoginRequestDto {
 }
 
 export interface RegistrationRequestDto {
-  name: string;
+  firstName: string;
+  lastName: string;
   email: string;
   password: string;
+  confirmPassword: string;
 }
 
 export interface PasswordResetRequestDto {
@@ -190,7 +193,7 @@ export interface PasswordResetRequestDto {
 }
 
 export interface PasswordUpdateRequestDto {
-  token?: string;
+  token: string;
   password: string;
 }
 

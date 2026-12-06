@@ -1,5 +1,4 @@
 import { API_BASE_URL } from "./config";
-import { authToken } from "./authToken";
 import { ApiError } from "./errors";
 import type { ApiErrorBody, RequestOptions } from "../types/api";
 
@@ -12,17 +11,16 @@ async function request<TResponse, TBody = unknown>(
     throw new ApiError("API_BASE_URL is not configured.", 0);
   }
 
-  const token = authToken.get();
   const headers = new Headers(options.headers);
   headers.set("Accept", "application/json");
   if (options.body !== undefined) headers.set("Content-Type", "application/json");
-  if (token) headers.set("Authorization", `Bearer ${token}`);
 
   const response = await fetch(`${API_BASE_URL.replace(/\/+$/, "")}${path}`, {
     method,
     headers,
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
     signal: options.signal,
+    credentials: "include",
   });
 
   const payload = await readResponseBody(response);

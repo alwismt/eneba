@@ -2,6 +2,7 @@ import { type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { Icon } from "../../components/common/Icon";
 import AsyncState from "../../components/common/AsyncState";
+import { getErrorMessage } from "../../api/errors";
 import { usePasswordResetRequest } from "../../hooks/useAuthentication";
 import AuthBackLink from "./AuthBackLink";
 import AuthField from "./AuthField";
@@ -16,8 +17,9 @@ export default function ForgotPasswordPage() {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     try {
-      await resetRequest.execute({ email: String(form.get("email") ?? "") });
-      navigate("/check-email");
+      const email = String(form.get("email") ?? "");
+      await resetRequest.mutateAsync({ email });
+      navigate("/check-email", { state: { email } });
     } catch {
       // The reusable action state renders the request error.
     }
@@ -37,10 +39,12 @@ export default function ForgotPasswordPage() {
             <p>No worries. Enter your email and we&apos;ll send you a link to reset it.</p>
           </header>
           <form onSubmit={submit}>
-            {resetRequest.error && <AsyncState type="error" message={resetRequest.error} />}
+            {resetRequest.error && (
+              <AsyncState type="error" message={getErrorMessage(resetRequest.error)} />
+            )}
             <AuthField name="email" icon="mail" label="Email address" type="email" required />
-            <button className="auth-primary-button" type="submit" disabled={resetRequest.loading}>
-              {resetRequest.loading ? "Sending…" : "Send Reset Link"}
+            <button className="auth-primary-button" type="submit" disabled={resetRequest.isPending}>
+              {resetRequest.isPending ? "Sending…" : "Send Reset Link"}
             </button>
           </form>
           <Link className="auth-back-to-signin" to="/login">

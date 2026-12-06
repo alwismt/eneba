@@ -8,7 +8,7 @@ import type {
   BackendProductListResponseDto,
   BackendRegionDto,
   AddCartItemRequestDto,
-  AuthSessionDto,
+  AuthStatusDto,
   CartDto,
   CategoryDto,
   CheckoutRequestDto,
@@ -28,7 +28,7 @@ import type {
   UserProfileDto,
 } from "../types/apiContracts";
 import type {
-  AuthSession,
+  AuthStatusResponse,
   LoginRequest,
   PasswordResetRequest,
   PasswordUpdateRequest,
@@ -80,7 +80,9 @@ export const mapBackendProduct = (dto: BackendProductDto): Product => {
     platform: offer?.platformId ?? "",
     oldPrice: "",
     price:
-      offer && Number.isFinite(priceValue) ? formatBackendPrice(priceValue, offer.currency) : "",
+      offer && priceValue !== undefined && Number.isFinite(priceValue)
+        ? formatBackendPrice(priceValue, offer.currency)
+        : "",
     priceValue: Number.isFinite(priceValue) ? priceValue : undefined,
     currency: offer?.currency,
     discount: "",
@@ -122,6 +124,7 @@ export const mapBackendProductDetails = (
 
   return {
     ...mappedProduct,
+    slug: dto.slug,
     platform: primaryOffer?.platform?.name ?? "",
     description: dto.description ?? "",
     gallery: mappedProduct.image ? [mappedProduct.image] : [],
@@ -220,12 +223,13 @@ export const mapHomeContent = (dto: HomeContentDto): HomeContent => ({
   })),
 });
 
-export const mapUserProfile = (dto: UserProfileDto): UserProfile => ({ ...dto });
+export const mapUserProfile = (dto: UserProfileDto): UserProfile => {
+  const name = `${dto.firstName} ${dto.lastName}`.trim();
+  const initials = `${dto.firstName[0] ?? ""}${dto.lastName[0] ?? ""}`.toUpperCase();
+  return { id: dto.id, name, email: dto.email, initials, emailVerified: dto.emailVerified };
+};
 
-export const mapAuthSession = (dto: AuthSessionDto): AuthSession => ({
-  user: mapUserProfile(dto.user),
-  accessToken: dto.accessToken,
-});
+export const mapAuthStatus = (dto: AuthStatusDto): AuthStatusResponse => ({ ...dto });
 
 export const mapLoginRequest = (request: LoginRequest): LoginRequestDto => ({ ...request });
 export const mapRegistrationRequest = (request: RegistrationRequest): RegistrationRequestDto => ({

@@ -8,7 +8,7 @@ import heroDesktop from "../assets/images/hero-desktop.jpg";
 import heroMobile from "../assets/images/hero-mobile.jpg";
 import promoPs from "../assets/images/promo-ps.jpg";
 import promoXbox from "../assets/images/promo-xbox.jpg";
-import type { AuthSession, UserProfile } from "../types/auth";
+import type { UserProfile } from "../types/auth";
 import type { Cart, CartItem } from "../types/cart";
 import type { ProductListResponse, SearchResponse } from "../types/catalog";
 import type { HomeContent } from "../types/home";
@@ -184,11 +184,7 @@ export const mockUser: UserProfile = {
   name: "Alwis",
   email: "alwis@example.com",
   initials: "WA",
-};
-
-export const mockSession: AuthSession = {
-  user: mockUser,
-  accessToken: "mock-session-token",
+  emailVerified: true,
 };
 
 const grandTheftAutoProducts: Product[] = [

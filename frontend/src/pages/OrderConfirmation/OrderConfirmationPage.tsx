@@ -45,7 +45,6 @@ export default function OrderConfirmationPage() {
   if (!orderState.data) {
     return (
       <MainLayout
-        authenticatedUser={{ initials: "WA", name: "Alwis" }}
         menuOpen={menuOpen}
         onCloseMenu={() => setMenuOpen(false)}
         onOpenMenu={() => setMenuOpen(true)}
@@ -62,7 +61,6 @@ export default function OrderConfirmationPage() {
 
   return (
     <MainLayout
-      authenticatedUser={{ initials: "WA", name: "Alwis" }}
       menuOpen={menuOpen}
       onCloseMenu={() => setMenuOpen(false)}
       onOpenMenu={() => setMenuOpen(true)}

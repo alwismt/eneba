@@ -1,89 +1,104 @@
 import { apiClient } from "../api/client";
-import { API_ENDPOINTS, USE_MOCK_API } from "../api/config";
-import { authToken } from "../api/authToken";
-import { mockSession, resolveMock } from "../data/mockApi";
+import { API_ENDPOINTS, USE_MOCK_AUTH_API, withQuery } from "../api/config";
+import { mockUser, resolveMock } from "../data/mockApi";
 import {
-  mapAuthSession,
+  mapAuthStatus,
   mapLoginRequest,
   mapPasswordResetRequest,
   mapPasswordUpdateRequest,
   mapRegistrationRequest,
+  mapUserProfile,
 } from "../mappers/apiMappers";
 import type { ServiceOptions } from "../types/api";
 import type {
-  AuthSessionDto,
+  AuthStatusDto,
   LoginRequestDto,
   PasswordResetRequestDto,
   PasswordUpdateRequestDto,
   RegistrationRequestDto,
+  UserProfileDto,
 } from "../types/apiContracts";
 import type {
-  AuthSession,
+  AuthStatusResponse,
   LoginRequest,
   PasswordResetRequest,
   PasswordUpdateRequest,
   RegistrationRequest,
+  UserProfile,
 } from "../types/auth";
 
-async function storeSession(session: AuthSession) {
-  if (session.accessToken) authToken.set(session.accessToken);
-  return session;
-}
+const mockStatus = (message: string): AuthStatusResponse => ({ status: "ok", message });
 
 export const authenticationService = {
-  async login(request: LoginRequest, options: ServiceOptions = {}): Promise<AuthSession> {
-    const session = USE_MOCK_API
-      ? await resolveMock(mockSession)
-      : mapAuthSession(
-          await apiClient.post<AuthSessionDto, LoginRequestDto>(
-            API_ENDPOINTS.login,
-            mapLoginRequest(request),
-            options,
-          ),
-        );
-    return storeSession(session);
-  },
-  async register(request: RegistrationRequest, options: ServiceOptions = {}): Promise<AuthSession> {
-    if (USE_MOCK_API) return resolveMock(mockSession);
-    const dto = await apiClient.post<AuthSessionDto, RegistrationRequestDto>(
-      API_ENDPOINTS.register,
-      mapRegistrationRequest(request),
-      options,
+  async login(request: LoginRequest, options: ServiceOptions = {}): Promise<AuthStatusResponse> {
+    if (USE_MOCK_AUTH_API) return resolveMock(mockStatus("logged_in"));
+    return mapAuthStatus(
+      await apiClient.post<AuthStatusDto, LoginRequestDto>(
+        API_ENDPOINTS.login,
+        mapLoginRequest(request),
+        options,
+      ),
     );
-    return mapAuthSession(dto);
   },
-  requestPasswordReset: (
+  async register(
+    request: RegistrationRequest,
+    options: ServiceOptions = {},
+  ): Promise<AuthStatusResponse> {
+    if (USE_MOCK_AUTH_API) return resolveMock(mockStatus("registered"));
+    return mapAuthStatus(
+      await apiClient.post<AuthStatusDto, RegistrationRequestDto>(
+        API_ENDPOINTS.register,
+        mapRegistrationRequest(request),
+        options,
+      ),
+    );
+  },
+  async requestPasswordReset(
     request: PasswordResetRequest,
     options: ServiceOptions = {},
-  ): Promise<void> =>
-    USE_MOCK_API
-      ? resolveMock(undefined)
-      : apiClient.post<void, PasswordResetRequestDto>(
-          API_ENDPOINTS.forgotPassword,
-          mapPasswordResetRequest(request),
-          options,
-        ),
-  resetPassword: (request: PasswordUpdateRequest, options: ServiceOptions = {}): Promise<void> =>
-    USE_MOCK_API
-      ? resolveMock(undefined)
-      : apiClient.post<void, PasswordUpdateRequestDto>(
-          API_ENDPOINTS.resetPassword,
-          mapPasswordUpdateRequest(request),
-          options,
-        ),
-  resendVerification: (options: ServiceOptions = {}): Promise<void> =>
-    USE_MOCK_API
-      ? resolveMock(undefined)
-      : apiClient.post<void>(API_ENDPOINTS.resendVerification, undefined, options),
-  async getSession(options: ServiceOptions = {}): Promise<AuthSession> {
-    if (USE_MOCK_API) return resolveMock(mockSession);
-    const dto = await apiClient.get<AuthSessionDto>(API_ENDPOINTS.session, options);
-    return mapAuthSession(dto);
+  ): Promise<AuthStatusResponse> {
+    if (USE_MOCK_AUTH_API) return resolveMock(mockStatus("if_account_exists_reset_email_sent"));
+    return mapAuthStatus(
+      await apiClient.post<AuthStatusDto, PasswordResetRequestDto>(
+        API_ENDPOINTS.forgotPassword,
+        mapPasswordResetRequest(request),
+        options,
+      ),
+    );
   },
-  logout: async (options: ServiceOptions = {}) => {
-    if (!USE_MOCK_API) {
-      await apiClient.post<void>(API_ENDPOINTS.logout, undefined, options);
-    }
-    authToken.clear();
+  async resetPassword(
+    request: PasswordUpdateRequest,
+    options: ServiceOptions = {},
+  ): Promise<AuthStatusResponse> {
+    if (USE_MOCK_AUTH_API) return resolveMock(mockStatus("password_reset"));
+    return mapAuthStatus(
+      await apiClient.post<AuthStatusDto, PasswordUpdateRequestDto>(
+        API_ENDPOINTS.resetPassword,
+        mapPasswordUpdateRequest(request),
+        options,
+      ),
+    );
+  },
+  async validateResetPassword(
+    token: string,
+    options: ServiceOptions = {},
+  ): Promise<AuthStatusResponse> {
+    if (USE_MOCK_AUTH_API) return resolveMock(mockStatus("valid_token"));
+    return mapAuthStatus(
+      await apiClient.get<AuthStatusDto>(
+        withQuery(API_ENDPOINTS.validateResetPassword, { token }),
+        options,
+      ),
+    );
+  },
+  async getCurrentUser(options: ServiceOptions = {}): Promise<UserProfile> {
+    if (USE_MOCK_AUTH_API) return resolveMock(mockUser);
+    return mapUserProfile(await apiClient.get<UserProfileDto>(API_ENDPOINTS.currentUser, options));
+  },
+  async logout(options: ServiceOptions = {}): Promise<AuthStatusResponse> {
+    if (USE_MOCK_AUTH_API) return resolveMock(mockStatus("logged_out"));
+    return mapAuthStatus(
+      await apiClient.post<AuthStatusDto>(API_ENDPOINTS.logout, undefined, options),
+    );
   },
 };

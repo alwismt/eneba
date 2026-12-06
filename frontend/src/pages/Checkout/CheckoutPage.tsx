@@ -42,7 +42,6 @@ export default function CheckoutPage() {
   if ((cart.loading || cart.error) && !cart.items.length) {
     return (
       <MainLayout
-        authenticatedUser={{ initials: "WA", name: "Alwis" }}
         menuOpen={menuOpen}
         onCloseMenu={() => setMenuOpen(false)}
         onOpenMenu={() => setMenuOpen(true)}
@@ -58,7 +57,6 @@ export default function CheckoutPage() {
 
   return (
     <MainLayout
-      authenticatedUser={{ initials: "WA", name: "Alwis" }}
       menuOpen={menuOpen}
       onCloseMenu={() => setMenuOpen(false)}
       onOpenMenu={() => setMenuOpen(true)}

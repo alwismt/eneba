@@ -3,6 +3,7 @@ export interface UserProfile {
   name: string;
   email: string;
   initials: string;
+  emailVerified: boolean;
 }
 
 export interface LoginRequest {
@@ -11,14 +12,16 @@ export interface LoginRequest {
 }
 
 export interface RegistrationRequest {
-  name: string;
+  firstName: string;
+  lastName: string;
   email: string;
   password: string;
+  confirmPassword: string;
 }
 
-export interface AuthSession {
-  user: UserProfile;
-  accessToken: string;
+export interface AuthStatusResponse {
+  status: "ok" | "error";
+  message: string;
 }
 
 export interface PasswordResetRequest {
@@ -26,6 +29,6 @@ export interface PasswordResetRequest {
 }
 
 export interface PasswordUpdateRequest {
-  token?: string;
+  token: string;
   password: string;
 }

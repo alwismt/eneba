@@ -1,6 +1,7 @@
 import { type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import AsyncState from "../../components/common/AsyncState";
+import { getErrorMessage } from "../../api/errors";
 import { useRegistration } from "../../hooks/useAuthentication";
 import AuthField from "./AuthField";
 import AuthIllustration from "./AuthIllustration";
@@ -8,20 +9,31 @@ import AuthLayout from "./AuthLayout";
 
 export default function RegisterPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const registration = useRegistration();
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     try {
-      await registration.execute({
-        name: `${String(form.get("firstName") ?? "").trim()} ${String(
-          form.get("lastName") ?? "",
-        ).trim()}`.trim(),
+      await registration.mutateAsync({
+        firstName: String(form.get("firstName") ?? "").trim(),
+        lastName: String(form.get("lastName") ?? "").trim(),
         email: String(form.get("email") ?? ""),
         password: String(form.get("password") ?? ""),
+        confirmPassword: String(form.get("confirmPassword") ?? ""),
       });
-      navigate("/verify-email");
+      const returnTo = (
+        location.state as { from?: { pathname?: string; search?: string; hash?: string } } | null
+      )?.from;
+      navigate(
+        returnTo?.pathname
+          ? `${returnTo.pathname}${returnTo.search ?? ""}${returnTo.hash ?? ""}`
+          : "/",
+        {
+          replace: true,
+        },
+      );
     } catch {
       // The reusable action state renders the request error.
     }
@@ -37,7 +49,9 @@ export default function RegisterPage() {
             <p>Join Eneba and get the best deals on games, gift cards and more.</p>
           </header>
           <form onSubmit={submit}>
-            {registration.error && <AsyncState type="error" message={registration.error} />}
+            {registration.error && (
+              <AsyncState type="error" message={getErrorMessage(registration.error)} />
+            )}
             <AuthField
               name="firstName"
               icon="user"
@@ -69,7 +83,18 @@ export default function RegisterPage() {
               minLength={8}
               required
             />
-            <p className="auth-hint">At least 8 characters, including a letter and a number.</p>
+            <AuthField
+              icon="lock"
+              name="confirmPassword"
+              label="Confirm password"
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              required
+            />
+            <p className="auth-hint">
+              At least 8 characters; the backend accepts up to 72 password bytes.
+            </p>
             <label className="auth-terms">
               <input type="checkbox" required />
               <i />
@@ -77,8 +102,8 @@ export default function RegisterPage() {
                 I agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>.
               </span>
             </label>
-            <button className="auth-primary-button" type="submit" disabled={registration.loading}>
-              {registration.loading ? "Creating account…" : "Create Account"}
+            <button className="auth-primary-button" type="submit" disabled={registration.isPending}>
+              {registration.isPending ? "Creating account…" : "Create Account"}
             </button>
           </form>
           <p className="auth-switch">

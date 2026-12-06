@@ -5,28 +5,18 @@ import { Footer } from "../components/footer/Footer";
 import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 
 interface MainLayoutProps {
-  authenticatedUser?: {
-    initials: string;
-    name: string;
-  };
   children: ReactNode;
   menuOpen: boolean;
   onCloseMenu: () => void;
   onOpenMenu: () => void;
 }
 
-export function MainLayout({
-  authenticatedUser,
-  children,
-  menuOpen,
-  onCloseMenu,
-  onOpenMenu,
-}: MainLayoutProps) {
+export function MainLayout({ children, menuOpen, onCloseMenu, onOpenMenu }: MainLayoutProps) {
   useBodyScrollLock(menuOpen);
 
   return (
     <div className="app-shell">
-      <Header authenticatedUser={authenticatedUser} menuOpen={menuOpen} onOpenMenu={onOpenMenu} />
+      <Header menuOpen={menuOpen} onOpenMenu={onOpenMenu} />
       <main>{children}</main>
       <Footer />
       <HamburgerMenu open={menuOpen} onClose={onCloseMenu} />

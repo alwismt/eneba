@@ -1,21 +1,25 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { Icon } from "../common/Icon";
 import { Logo } from "../common/Logo";
 import { SearchBox } from "../search/SearchBox";
 import { useCartStore } from "../../stores/cartStore";
+import { useAuthStore } from "../../stores/authStore";
+import { useLogout } from "../../hooks/useAuthentication";
+import { getErrorMessage } from "../../api/errors";
 
 interface HeaderProps {
-  authenticatedUser?: {
-    initials: string;
-    name: string;
-  };
   menuOpen: boolean;
   onOpenMenu: () => void;
 }
 
-export function Header({ authenticatedUser, menuOpen, onOpenMenu }: HeaderProps) {
+export function Header({ menuOpen, onOpenMenu }: HeaderProps) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const authStatus = useAuthStore((state) => state.status);
+  const authenticatedUser = useAuthStore((state) => state.user);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const logout = useLogout();
   const cartCount = useCartStore((state) =>
     state.items.reduce((total, item) => total + item.quantity, 0),
   );
@@ -62,14 +66,49 @@ export function Header({ authenticatedUser, menuOpen, onOpenMenu }: HeaderProps)
             <span className="desktop-only">Cart</span>
           </button>
           <span className="desktop-only header-divider" />
-          {authenticatedUser ? (
-            <button className="profile-action" aria-label={`Account for ${authenticatedUser.name}`}>
-              <span className="profile-avatar">{authenticatedUser.initials}</span>
-              <span className="desktop-only">{authenticatedUser.name}</span>
-              <Icon className="desktop-only" name="chevronDown" size={12} />
-            </button>
+          {authStatus === "initializing" ? (
+            <span className="account-pending" role="status" aria-label="Checking account" />
+          ) : authenticatedUser ? (
+            <div className="account-menu">
+              <button
+                className="profile-action"
+                aria-label={`Account for ${authenticatedUser.name}`}
+                aria-expanded={accountMenuOpen}
+                aria-haspopup="menu"
+                onClick={() => setAccountMenuOpen((open) => !open)}
+              >
+                <span className="profile-avatar">{authenticatedUser.initials}</span>
+                <span className="desktop-only">{authenticatedUser.name}</span>
+                <Icon className="desktop-only" name="chevronDown" size={12} />
+              </button>
+              {accountMenuOpen && (
+                <div className="account-menu-panel" role="menu">
+                  <span>{authenticatedUser.email}</span>
+                  {logout.error && <p role="alert">{getErrorMessage(logout.error)}</p>}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={logout.isPending}
+                    onClick={() => {
+                      void logout
+                        .mutateAsync()
+                        .then(() => {
+                          setAccountMenuOpen(false);
+                          navigate("/");
+                        })
+                        .catch(() => undefined);
+                    }}
+                  >
+                    {logout.isPending ? "Signing out…" : "Sign out"}
+                  </button>
+                </div>
+              )}
+            </div>
           ) : (
-            <button aria-label="Account" onClick={() => navigate("/login")}>
+            <button
+              aria-label="Account"
+              onClick={() => navigate("/login", { state: { from: location } })}
+            >
               <Icon name="user" />
               <span className="desktop-only account-text">
                 Sign in<small>Create account</small>

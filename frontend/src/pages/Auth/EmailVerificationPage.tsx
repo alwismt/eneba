@@ -1,13 +1,9 @@
-import { useState } from "react";
-import { useResendVerification } from "../../hooks/useAuthentication";
+import { Link } from "react-router";
 import AuthBackLink from "./AuthBackLink";
 import AuthIllustration from "./AuthIllustration";
 import AuthLayout from "./AuthLayout";
 
 export default function EmailVerificationPage() {
-  const [sent, setSent] = useState(false);
-  const resendVerification = useResendVerification();
-
   return (
     <AuthLayout>
       <div className="auth-stage">
@@ -16,24 +12,11 @@ export default function EmailVerificationPage() {
           <AuthIllustration type="email" />
           <header>
             <h1>Check your email</h1>
-            <p>
-              We&apos;ve sent a verification link to <strong>alvis@example.com</strong>. Click the
-              link in the email to verify your account.
-            </p>
+            <p>Email verification is not available in the current backend authentication API.</p>
           </header>
           <div className="auth-resend">
-            <span>{sent ? "Email sent!" : "Didn't get the email?"}</span>
-            <button
-              type="button"
-              onClick={() => {
-                void resendVerification.execute().then(
-                  () => setSent(true),
-                  () => undefined,
-                );
-              }}
-            >
-              {sent ? "Resend again" : "Resend email"}
-            </button>
+            <span>Registration creates your session immediately.</span>
+            <Link to="/">Continue to Eneba</Link>
           </div>
         </section>
       </div>

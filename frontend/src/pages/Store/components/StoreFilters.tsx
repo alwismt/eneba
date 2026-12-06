@@ -13,7 +13,6 @@ interface StoreFiltersProps {
   filters: StoreFilterState;
   platforms: StoreCatalogOption[];
   regions: StoreCatalogOption[];
-  disabled?: boolean;
   mobileOpen: boolean;
   onChange: (group: StoreFilterKey, value: string) => void;
   onClear: () => void;
@@ -30,7 +29,6 @@ export function StoreFilters({
   filters,
   platforms,
   regions,
-  disabled = false,
   mobileOpen,
   onChange,
   onClear,
@@ -59,9 +57,7 @@ export function StoreFilters({
       >
         <div className="filter-heading">
           <h2>Filters</h2>
-          <button onClick={onClear} disabled={disabled}>
-            Clear all
-          </button>
+          <button onClick={onClear}>Clear all</button>
           <button className="filter-close" onClick={onClose} aria-label="Close filters">
             <Icon name="close" size={21} />
           </button>
@@ -85,7 +81,6 @@ export function StoreFilters({
                     <input
                       type="checkbox"
                       checked={checked}
-                      disabled={disabled}
                       onChange={() => onChange(section.key, option.value)}
                     />
                     <span className="checkmark" />

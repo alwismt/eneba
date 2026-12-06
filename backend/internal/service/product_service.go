@@ -19,7 +19,7 @@ type productService struct {
 
 //mockery:generate: true
 type ProductService interface {
-	GetProductByCategory(ctx context.Context, category uuid.UUID, req request.PaginationRequest) (response.ProductsResponse, error)
+	GetProductByCategory(ctx context.Context, category uuid.UUID, req request.ProductListRequest) (response.ProductsResponse, error)
 	GetProducts(ctx context.Context, req request.ProductListRequest) (response.ProductsResponse, error)
 	GetProductBySlug(ctx context.Context, slug string) (*model.Product, error)
 
@@ -35,29 +35,14 @@ func NewProductService(productRepo repo.ProductRepo, platformRepo repo.PlatformR
 	}
 }
 
-func (s *productService) GetProductByCategory(ctx context.Context, category uuid.UUID, req request.PaginationRequest) (response.ProductsResponse, error) {
-	products, totalItems, err := s.productRepo.GetProductsByCategory(ctx, category, *req.Limit, req.Offset())
+func (s *productService) GetProductByCategory(ctx context.Context, category uuid.UUID, req request.ProductListRequest) (response.ProductsResponse, error) {
+	req.CategoryID = &category
+	products, totalItems, err := s.productRepo.GetProducts(ctx, req)
 	if err != nil {
 		return response.ProductsResponse{}, logger.Errorf(ctx, err, "error getting products by category %s", category.String())
 	}
 
-	totalPages := (totalItems + *req.Limit - 1) / (*req.Limit)
-
-	pagination := response.Pagination{
-		Page:        *req.Page,
-		Limit:       *req.Limit,
-		TotalItems:  totalItems,
-		TotalPages:  totalPages,
-		HasNext:     *req.Page < totalPages,
-		HasPrevious: *req.Page > 1,
-	}
-
-	res := response.ProductsResponse{
-		Products:   products,
-		Pagination: pagination,
-	}
-
-	return res, nil
+	return s.buildProductTree(products, req, totalItems)
 }
 
 func (s *productService) GetProducts(ctx context.Context, req request.ProductListRequest) (response.ProductsResponse, error) {

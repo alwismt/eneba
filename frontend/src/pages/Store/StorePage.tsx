@@ -74,7 +74,6 @@ export default function StorePage() {
   const catalogsError = platforms.error ?? regions.error;
   const showSearchUnavailable = USE_BACKEND_STORE && Boolean(searchQuery);
   const products = useProducts(productRequest, !showSearchUnavailable);
-  const isCategoryPage = Boolean(categorySlug);
 
   useEffect(() => {
     setPage(1);
@@ -228,7 +227,7 @@ export default function StorePage() {
         </div>
 
         <div className="store-mobile-controls mobile-only">
-          <button onClick={() => setFilterOpen(true)} disabled={isCategoryPage}>
+          <button onClick={() => setFilterOpen(true)}>
             <Icon name="filter" size={20} />
             Filters
             <b>{filterChips.length}</b>
@@ -237,11 +236,7 @@ export default function StorePage() {
             <Icon name="sort" size={22} />
             <span>
               <small>Sort by</small>
-              <select
-                value={sort}
-                disabled={isCategoryPage}
-                onChange={(event) => updateSort(event.target.value)}
-              >
+              <select value={sort} onChange={(event) => updateSort(event.target.value)}>
                 <option value="newest">Newest</option>
                 <option value="name-asc">Name A–Z</option>
                 <option value="name-desc">Name Z–A</option>
@@ -255,7 +250,6 @@ export default function StorePage() {
             filters={filters}
             platforms={platforms.data ?? []}
             regions={regions.data ?? []}
-            disabled={isCategoryPage}
             mobileOpen={filterOpen}
             onChange={changeFilter}
             onClear={clearFilters}
@@ -266,11 +260,7 @@ export default function StorePage() {
               <strong>{(products.data?.totalItems ?? 0).toLocaleString()} results</strong>
               <label className="desktop-only">
                 Sort by:
-                <select
-                  value={sort}
-                  disabled={isCategoryPage}
-                  onChange={(event) => updateSort(event.target.value)}
-                >
+                <select value={sort} onChange={(event) => updateSort(event.target.value)}>
                   <option value="newest">Newest</option>
                   <option value="name-asc">Name A–Z</option>
                   <option value="name-desc">Name Z–A</option>
@@ -281,14 +271,13 @@ export default function StorePage() {
               {filterChips.map((chip) => (
                 <button
                   key={`${chip.key}-${chip.value}`}
-                  disabled={isCategoryPage}
                   onClick={() => removeChip(chip.key, chip.value)}
                 >
                   {chip.label} <Icon name="close" size={13} />
                 </button>
               ))}
               {filterChips.length > 0 && (
-                <button className="clear-active" onClick={clearFilters} disabled={isCategoryPage}>
+                <button className="clear-active" onClick={clearFilters}>
                   Clear all
                 </button>
               )}

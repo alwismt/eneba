@@ -104,7 +104,8 @@ export const mapBackendProductDetails = (
 
     return {
       id: offer.id,
-      seller: "Marketplace seller",
+      seller: offer.vendor?.name || "Marketplace seller",
+      verified: offer.vendor?.verification_status === "verified",
       discount: "",
       price: Number.isFinite(priceValue) ? formatBackendPrice(priceValue, offer.currency) : "",
       oldPrice: "",

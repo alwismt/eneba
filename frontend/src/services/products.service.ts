@@ -25,7 +25,7 @@ export const productsService = {
     if (request.category) {
       const dto = await apiClient.query<BackendProductListResponseDto>(
         API_ENDPOINTS.categoryProducts(request.category),
-        { page: request.page ?? 1, limit: request.pageSize ?? 20 },
+        mapBackendProductListRequest(request),
         options,
       );
       return mapBackendProductListResponse(dto);

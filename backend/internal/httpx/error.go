@@ -72,10 +72,6 @@ func ParseError(err error) string {
 
 	var pqErr *pq.Error
 	if errors.As(err, &pqErr) {
-		fmt.Println(pqErr.Code)
-		fmt.Println()
-		fmt.Println()
-		fmt.Println()
 		switch pqErr.Code {
 		case "23503":
 			return "Referenced item does not exist"

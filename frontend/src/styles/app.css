@@ -1485,7 +1485,20 @@ main:has(.product-page),
   font-style: italic;
 }
 .seller-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
   font-size: 13px;
+}
+.seller-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #43e6b0;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 .offer-discount {
   width: max-content;

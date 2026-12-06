@@ -21,6 +21,7 @@ type ProductOffer struct {
 	CreatedAt  time.Time       `db:"created_at" json:"-"`
 	UpdatedAt  time.Time       `db:"updated_at" json:"-"`
 
-	Platform *Platform `db:"-" json:"platform,omitempty"`
-	Region   *Region   `db:"-" json:"region,omitempty"`
+	Platform *Platform      `db:"-" json:"platform,omitempty"`
+	Region   *Region        `db:"-" json:"region,omitempty"`
+	Vendor   *VendorProfile `db:"-" json:"vendor,omitempty"`
 }

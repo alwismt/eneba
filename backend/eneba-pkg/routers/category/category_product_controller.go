@@ -12,7 +12,7 @@ import (
 )
 
 func (c *controller) GetProductsByCategory(w http.ResponseWriter, r *http.Request) {
-	req := new(request.PaginationRequest)
+	req := new(request.ProductListRequest)
 	ctx := r.Context()
 
 	if err := httpx.MustDecodeJson(w, r, req); err != nil {
@@ -20,7 +20,12 @@ func (c *controller) GetProductsByCategory(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	req.Normalize()
+	req.Pagination.Normalize()
+	if err := req.Sort.Normalize(); err != nil {
+		_ = logger.Errorf(ctx, err, "Failed to normalize sort")
+		httpx.SendError(w, httpx.ErrBadRequest)
+		return
+	}
 
 	slug := chi.URLParam(r, params.CategorySlug)
 	if slug == "" {

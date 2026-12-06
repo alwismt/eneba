@@ -96,7 +96,7 @@ func (r *productRepo) GetProductsByCategory(ctx context.Context, category uuid.U
 func (r *productRepo) GetProducts(ctx context.Context, req request.ProductListRequest) (model.Products, uint, error) {
 	var rows []productRow
 
-	where, offerWhere, args := buildProductWhere(req.Filters)
+	where, offerWhere, args := buildProductWhere(req.Filters, req.CategoryID)
 	sortColumn, sortOrder, err := buildProductOrder(req.Sort)
 	if err != nil {
 		return nil, 0, err
@@ -185,7 +185,7 @@ func getProductsCount(where string, offerWhere string, args []any, r *productRep
 	return uint(total), nil
 }
 
-func buildProductWhere(filters request.ProductFilters) (string, string, []any) {
+func buildProductWhere(filters request.ProductFilters, categoryID *uuid.UUID) (string, string, []any) {
 	var (
 		conditions      []string
 		offerConditions []string
@@ -220,6 +220,11 @@ func buildProductWhere(filters request.ProductFilters) (string, string, []any) {
 			offerConditions,
 			fmt.Sprintf("rg.code = $%d", len(args)),
 		)
+	}
+
+	if categoryID != nil {
+		args = append(args, *categoryID)
+		conditions = append(conditions, fmt.Sprintf("p.category_id = $%d", len(args)))
 	}
 
 	where := ""

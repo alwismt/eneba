@@ -74,6 +74,16 @@ export interface BackendProductOfferDto {
   status?: string;
   platform?: { id: string; name: string } | null;
   region?: { id: string; name: string; code: string } | null;
+  vendor?: {
+    id: string;
+    userId: string;
+    name: string;
+    slug: string;
+    vendor_type: string;
+    country_code: string;
+    status: string;
+    verification_status: string;
+  } | null;
 }
 
 export interface BackendProductDto {

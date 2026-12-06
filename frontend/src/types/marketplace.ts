@@ -47,6 +47,7 @@ export interface SellerOffer {
   oldPrice: string;
   mark: string;
   inStock: boolean;
+  verified?: boolean;
   priceValue?: number;
   currency?: string;
   platform?: string;

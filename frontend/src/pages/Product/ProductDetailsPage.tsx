@@ -210,7 +210,15 @@ export default function ProductDetailsPage() {
                 >
                   {offer.mark === "game" ? <Icon name="games" size={32} /> : offer.mark}
                 </span>
-                <strong className="seller-name">{offer.seller}</strong>
+                <strong className="seller-name">
+                  {offer.seller}
+                  {offer.verified && (
+                    <span className="seller-verified" title="Verified store">
+                      <Icon name="shield" size={15} />
+                      Verified store
+                    </span>
+                  )}
+                </strong>
                 {offer.discount ? (
                   <span className="offer-discount">{offer.discount}</span>
                 ) : (

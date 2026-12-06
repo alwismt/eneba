@@ -2,6 +2,7 @@ package request
 
 import (
 	"fmt"
+	"uuid"
 
 	"github.com/alwismt/eneba/internal/types"
 )
@@ -10,6 +11,7 @@ type ProductListRequest struct {
 	Filters    ProductFilters    `json:"filters"`
 	Pagination PaginationRequest `json:"pagination"`
 	Sort       SortRequest       `json:"sort"`
+	CategoryID *uuid.UUID        `json:"-"`
 }
 
 type ProductFilters struct {
@@ -32,8 +34,6 @@ func (s *SortRequest) Normalize() error {
 	if s.Order == "" {
 		s.Order = types.SortOrderDesc
 	}
-
-	fmt.Println(s.By, s.Order)
 
 	switch s.By {
 	case types.SortTypeCreatedAt, types.SortTypeName:

@@ -9,8 +9,9 @@ import type {
   PasswordUpdateRequest,
   RegistrationRequest,
 } from "../types/auth";
+import { authSessionQueryKey, cartQueryKey } from "../api/queryKeys";
 
-export const authSessionQueryKey = ["auth", "session"] as const;
+export { authSessionQueryKey } from "../api/queryKeys";
 
 export function useAuthenticationSession() {
   return useQuery({
@@ -68,6 +69,7 @@ function useAuthenticationMutation<TRequest extends LoginRequest | RegistrationR
     },
     onSuccess: (user) => {
       queryClient.setQueryData(authSessionQueryKey, user);
+      queryClient.removeQueries({ queryKey: cartQueryKey, exact: true });
       setAuthenticated(user);
     },
   });
@@ -96,6 +98,7 @@ export function usePasswordUpdate() {
     mutationFn: (request: PasswordUpdateRequest) => authenticationService.resetPassword(request),
     onSuccess: async () => {
       clearAuthentication();
+      queryClient.removeQueries({ queryKey: cartQueryKey, exact: true });
       await queryClient.invalidateQueries({ queryKey: authSessionQueryKey, exact: true });
     },
   });
@@ -119,6 +122,7 @@ export function useLogout() {
     mutationFn: () => authenticationService.logout(),
     onSuccess: async () => {
       clearAuthentication();
+      queryClient.removeQueries({ queryKey: cartQueryKey, exact: true });
       await queryClient.invalidateQueries({ queryKey: authSessionQueryKey, exact: true });
     },
   });

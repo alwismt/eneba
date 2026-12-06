@@ -30,7 +30,6 @@ export interface UpdateCartItemRequest {
 }
 
 export interface AddCartItemRequest {
-  productId: string;
-  offerId?: string;
+  offerId: string;
   quantity: number;
 }

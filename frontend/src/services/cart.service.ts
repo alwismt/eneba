@@ -1,49 +1,106 @@
 import { apiClient } from "../api/client";
-import { API_ENDPOINTS, USE_MOCK_API } from "../api/config";
-import { mockCart, resolveMock } from "../data/mockApi";
-import { mapAddCartItemRequest, mapCart, mapUpdateCartItemRequest } from "../mappers/apiMappers";
+import { API_ENDPOINTS, USE_MOCK_CART_API } from "../api/config";
+import { mockCart } from "../data/mockApi";
+import {
+  mapAddCartItemRequest,
+  mapBackendCart,
+  mapUpdateCartItemRequest,
+} from "../mappers/apiMappers";
 import type { ServiceOptions } from "../types/api";
 import type {
   AddCartItemRequestDto,
-  CartDto,
+  BackendCartDto,
   UpdateCartItemRequestDto,
 } from "../types/apiContracts";
-import type { AddCartItemRequest, Cart, UpdateCartItemRequest } from "../types/cart";
+import type { AddCartItemRequest, Cart, CartItem, UpdateCartItemRequest } from "../types/cart";
+
+let mockCartState = cloneCart(mockCart);
+
+function cloneCart(cart: Cart): Cart {
+  return {
+    ...cart,
+    items: cart.items.map((item) => ({ ...item })),
+    totals: { ...cart.totals },
+  };
+}
+
+function refreshMockTotals() {
+  const total = mockCartState.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const subtotal = mockCartState.items.reduce(
+    (sum, item) => sum + item.oldPrice * item.quantity,
+    0,
+  );
+  mockCartState = {
+    ...mockCartState,
+    totals: { subtotal, discount: subtotal - total, total },
+  };
+}
 
 export const cartService = {
   async get(options: ServiceOptions = {}): Promise<Cart> {
-    if (USE_MOCK_API) return resolveMock(mockCart);
-    return mapCart(await apiClient.get<CartDto>(API_ENDPOINTS.cart, options));
+    if (USE_MOCK_CART_API) return cloneCart(mockCartState);
+    return mapBackendCart(await apiClient.get<BackendCartDto>(API_ENDPOINTS.cart, options));
   },
-  async addItem(request: AddCartItemRequest, options: ServiceOptions = {}): Promise<Cart> {
-    if (USE_MOCK_API) return resolveMock(mockCart);
-    const dto = await apiClient.post<CartDto, AddCartItemRequestDto>(
-      API_ENDPOINTS.cartItems,
+  async addItem(
+    request: AddCartItemRequest,
+    product?: Omit<CartItem, "id" | "quantity" | "selected">,
+    options: ServiceOptions = {},
+  ): Promise<void> {
+    if (USE_MOCK_CART_API) {
+      const existing = mockCartState.items.find((item) => item.offerId === request.offerId);
+      if (existing) existing.quantity += request.quantity;
+      else if (product) {
+        mockCartState.items.push({
+          ...product,
+          id: request.offerId,
+          offerId: request.offerId,
+          quantity: request.quantity,
+          selected: true,
+        });
+      }
+      refreshMockTotals();
+      return;
+    }
+    await apiClient.post<string, AddCartItemRequestDto>(
+      API_ENDPOINTS.cartAddItem,
       mapAddCartItemRequest(request),
       options,
     );
-    return mapCart(dto);
   },
   async updateItem(
     itemId: string,
     request: UpdateCartItemRequest,
     options: ServiceOptions = {},
-  ): Promise<Cart> {
-    if (USE_MOCK_API) return resolveMock(mockCart);
-    const dto = await apiClient.patch<CartDto, UpdateCartItemRequestDto>(
+  ): Promise<void> {
+    if (USE_MOCK_CART_API) {
+      const item = mockCartState.items.find((cartItem) => cartItem.id === itemId);
+      if (item) item.quantity = request.quantity;
+      refreshMockTotals();
+      return;
+    }
+    await apiClient.patch<string, UpdateCartItemRequestDto>(
       API_ENDPOINTS.cartItem(itemId),
       mapUpdateCartItemRequest(request),
       options,
     );
-    return mapCart(dto);
   },
-  async removeItem(itemId: string, options: ServiceOptions = {}): Promise<Cart> {
-    if (USE_MOCK_API) return resolveMock(mockCart);
-    const dto = await apiClient.delete<CartDto>(API_ENDPOINTS.cartItem(itemId), options);
-    return mapCart(dto);
+  async removeItem(itemId: string, options: ServiceOptions = {}): Promise<void> {
+    if (USE_MOCK_CART_API) {
+      mockCartState.items = mockCartState.items.filter((item) => item.id !== itemId);
+      refreshMockTotals();
+      return;
+    }
+    await apiClient.delete<string>(API_ENDPOINTS.cartItem(itemId), options);
   },
-  async clear(options: ServiceOptions = {}): Promise<Cart> {
-    if (USE_MOCK_API) return resolveMock(mockCart);
-    return mapCart(await apiClient.delete<CartDto>(API_ENDPOINTS.cart, options));
+  async removeItems(itemIds: string[], options: ServiceOptions = {}): Promise<void> {
+    await Promise.all(itemIds.map((itemId) => this.removeItem(itemId, options)));
+  },
+  async clear(options: ServiceOptions = {}): Promise<void> {
+    if (USE_MOCK_CART_API) {
+      mockCartState.items = [];
+      refreshMockTotals();
+      return;
+    }
+    await apiClient.delete<string>(API_ENDPOINTS.cartItems, options);
   },
 };

@@ -22,6 +22,7 @@ export const API_ENDPOINTS = {
   currentUser: "/user/",
   validateResetPassword: "/auth/reset-password/validate",
   cart: "/cart",
+  cartAddItem: "/cart/item",
   cartItems: "/cart/items",
   cartItem: (resourceId: string) => endpoint("/cart/items", resourceId),
   checkout: "/checkout",
@@ -31,6 +32,7 @@ export const API_ENDPOINTS = {
 
 // Mock mode remains the safe default until a backend contract is available.
 export const USE_MOCK_API = import.meta.env.VITE_USE_MOCK_API !== "false";
+export const USE_MOCK_CART_API = !API_BASE_URL && USE_MOCK_API;
 // Authentication must use the backend whenever a base URL is configured unless mock mode is explicit.
 export const USE_MOCK_AUTH_API = import.meta.env.VITE_USE_MOCK_API === "true" || !API_BASE_URL;
 

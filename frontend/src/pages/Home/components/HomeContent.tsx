@@ -10,11 +10,13 @@ import { MobileLayout } from "../../../layouts/MobileLayout";
 import type { Product } from "../../../types/marketplace";
 
 interface HomeContentProps {
-  onAdd: (product: Product) => void;
+  onAdd: (product: Product) => Promise<boolean>;
   onWish: () => void;
+  isAdding?: boolean;
+  isCheckingSession?: boolean;
 }
 
-export function HomeContent({ onAdd, onWish }: HomeContentProps) {
+export function HomeContent({ onAdd, onWish, isAdding, isCheckingSession }: HomeContentProps) {
   const { data, error, loading, retry } = useHomeData();
 
   if (loading && !data) return <AsyncState type="loading" />;
@@ -37,6 +39,8 @@ export function HomeContent({ onAdd, onWish }: HomeContentProps) {
         linkText="See all deals"
         onAdd={onAdd}
         onWish={onWish}
+        isAdding={isAdding}
+        isCheckingSession={isCheckingSession}
       />
       <div className="desktop-only gift-banner">
         <img src={giftBanner} alt="Gift cards for your favorite platforms" />
@@ -48,6 +52,8 @@ export function HomeContent({ onAdd, onWish }: HomeContentProps) {
         linkText="See more"
         onAdd={onAdd}
         onWish={onWish}
+        isAdding={isAdding}
+        isCheckingSession={isCheckingSession}
       />
       <Benefits benefits={data.benefits} />
     </>

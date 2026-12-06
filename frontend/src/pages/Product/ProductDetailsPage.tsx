@@ -50,7 +50,7 @@ export default function ProductDetailsPage() {
     );
   }, [availableRegions]);
 
-  const addToCart = (offer?: SellerOffer, navigateToCart = true) => {
+  const addToCart = async (offer?: SellerOffer, navigateToCart = true) => {
     if (!productState.data) return;
     const selectedProductOffer = offer ?? selectedOffer;
     const product: Product = selectedProductOffer
@@ -65,8 +65,8 @@ export default function ProductDetailsPage() {
           canAddToCart: selectedProductOffer.inStock,
         }
       : productState.data;
-    cart.addProduct(product);
-    if (navigateToCart) navigate("/cart");
+    const added = await cart.addProduct(product);
+    if (added && navigateToCart) navigate("/cart");
   };
 
   if (!productState.data) {
@@ -93,6 +93,8 @@ export default function ProductDetailsPage() {
       onOpenMenu={() => setMenuOpen(true)}
     >
       <div className="product-page">
+        {cart.actionError && <p role="alert">{cart.actionError}</p>}
+        {cart.successMessage && <p role="status">{cart.successMessage}</p>}
         <nav className="product-breadcrumb" aria-label="Breadcrumb">
           <Link to="/" aria-label="Home">
             <Icon name="home" size={17} />
@@ -177,15 +179,15 @@ export default function ProductDetailsPage() {
             </div>
             <button
               className="purchase-cart"
-              disabled={!selectedOffer?.inStock}
-              onClick={() => addToCart(selectedOffer)}
+              disabled={!selectedOffer?.inStock || cart.isAdding || cart.isCheckingSession}
+              onClick={() => void addToCart(selectedOffer)}
             >
-              <Icon name="cart" size={22} /> Add to Cart
+              <Icon name="cart" size={22} /> {cart.isAdding ? "Adding…" : "Add to Cart"}
             </button>
             <button
               className="purchase-buy"
-              disabled={!selectedOffer?.inStock}
-              onClick={() => addToCart(selectedOffer)}
+              disabled={!selectedOffer?.inStock || cart.isAdding || cart.isCheckingSession}
+              onClick={() => void addToCart(selectedOffer)}
             >
               <Icon name="lightning" size={21} /> Buy Now
             </button>
@@ -232,15 +234,15 @@ export default function ProductDetailsPage() {
                 <div className="offer-actions">
                   <button
                     className="offer-add-cart"
-                    disabled={!offer.inStock}
-                    onClick={() => addToCart(offer, false)}
+                    disabled={!offer.inStock || cart.isAdding || cart.isCheckingSession}
+                    onClick={() => void addToCart(offer, false)}
                   >
-                    Add to Cart
+                    {cart.isAdding ? "Adding…" : "Add to Cart"}
                   </button>
                   <button
                     className="offer-buy-now"
-                    disabled={!offer.inStock}
-                    onClick={() => addToCart(offer)}
+                    disabled={!offer.inStock || cart.isAdding || cart.isCheckingSession}
+                    onClick={() => void addToCart(offer)}
                   >
                     Buy Now
                   </button>

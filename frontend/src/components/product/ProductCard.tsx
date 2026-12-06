@@ -5,11 +5,19 @@ import { Icon } from "../common/Icon";
 
 interface ProductCardProps {
   product: Product;
-  onAdd: (product: Product) => void;
+  onAdd: (product: Product) => Promise<boolean>;
   onWish: () => void;
+  isAdding?: boolean;
+  isCheckingSession?: boolean;
 }
 
-export function ProductCard({ product, onAdd, onWish }: ProductCardProps) {
+export function ProductCard({
+  product,
+  onAdd,
+  onWish,
+  isAdding = false,
+  isCheckingSession = false,
+}: ProductCardProps) {
   const navigate = useNavigate();
 
   return (
@@ -53,17 +61,23 @@ export function ProductCard({ product, onAdd, onWish }: ProductCardProps) {
         </div>
         <button
           className="add-cart"
-          disabled={product.canAddToCart === false}
+          disabled={product.canAddToCart === false || isAdding || isCheckingSession}
+          aria-busy={isAdding || isCheckingSession}
           onClick={(event) => {
             event.preventDefault();
             event.stopPropagation();
-            if (product.canAddToCart === false) return;
-            onAdd(product);
-            navigate("/cart");
+            if (product.canAddToCart === false || isAdding || isCheckingSession) return;
+            void onAdd(product).then((added) => {
+              if (added) navigate("/cart");
+            });
           }}
-          aria-label={`Add ${product.title} to cart`}
+          aria-label={
+            isAdding || isCheckingSession
+              ? `Adding ${product.title} to cart`
+              : `Add ${product.title} to cart`
+          }
         >
-          <Icon name="cart" size={21} />
+          {isAdding || isCheckingSession ? "…" : <Icon name="cart" size={21} />}
         </button>
       </div>
     </article>

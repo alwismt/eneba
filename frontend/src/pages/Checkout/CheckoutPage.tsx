@@ -19,6 +19,11 @@ export default function CheckoutPage() {
   const [processing, setProcessing] = useState(false);
   const cart = useCart();
   const checkout = useCheckoutSubmission();
+  const formatPrice = (value: number, currency = cart.currency) =>
+    new Intl.NumberFormat(undefined, { style: "currency", currency }).format(value);
+  const formattedTotal =
+    cart.totalsByCurrency.map((totals) => formatPrice(totals.total, totals.currency)).join(" + ") ||
+    formatPrice(0);
 
   useEffect(() => {
     if (!processing) return;
@@ -146,7 +151,7 @@ export default function CheckoutPage() {
           <aside className="checkout-order">
             <div className="checkout-order-heading">
               <h2>
-                Your order <span>(3)</span>
+                Your order <span>({cart.items.reduce((sum, item) => sum + item.quantity, 0)})</span>
               </h2>
               <Link to="/cart">Edit cart</Link>
             </div>
@@ -164,29 +169,29 @@ export default function CheckoutPage() {
                   <span className="checkout-order-discount">{item.discount}</span>
                   <b className="checkout-order-quantity">×{item.quantity}</b>
                   <div className="checkout-order-price">
-                    <strong>€{item.price.toFixed(2)}</strong>
-                    <del>€{item.oldPrice.toFixed(2)}</del>
+                    <strong>{formatPrice(item.price, item.currency ?? cart.currency)}</strong>
+                    {item.oldPrice > item.price && (
+                      <del>{formatPrice(item.oldPrice, item.currency ?? cart.currency)}</del>
+                    )}
                   </div>
                 </article>
               ))}
             </div>
             <div className="checkout-totals">
               <dl>
-                <div>
-                  <dt>Subtotal</dt>
-                  <dd>€{cart.totals.subtotal.toFixed(2)}</dd>
-                </div>
-                <div>
-                  <dt>Discount</dt>
-                  <dd>−€{cart.totals.discount.toFixed(2)}</dd>
-                </div>
-                <div>
-                  <dt>Total</dt>
-                  <dd>€{cart.totals.total.toFixed(2)}</dd>
-                </div>
+                {cart.totalsByCurrency.map((totals) => (
+                  <div key={totals.currency}>
+                    <dt>Subtotal ({totals.quantity})</dt>
+                    <dd>{formatPrice(totals.subtotal, totals.currency)}</dd>
+                    <dt>Discount</dt>
+                    <dd>−{formatPrice(totals.discount, totals.currency)}</dd>
+                    <dt>Total</dt>
+                    <dd>{formatPrice(totals.total, totals.currency)}</dd>
+                  </div>
+                ))}
               </dl>
               <button className="checkout-pay" type="submit">
-                <Icon name="lock" size={20} /> Pay €{cart.totals.total.toFixed(2)}
+                <Icon name="lock" size={20} /> Pay {formattedTotal}
               </button>
               <div className="checkout-security">
                 <strong>

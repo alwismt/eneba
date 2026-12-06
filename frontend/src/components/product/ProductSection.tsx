@@ -6,8 +6,10 @@ import { ProductCard } from "./ProductCard";
 interface ProductSectionProps {
   kind?: "default" | "trending";
   linkText: string;
-  onAdd: (product: Product) => void;
+  onAdd: (product: Product) => Promise<boolean>;
   onWish: () => void;
+  isAdding?: boolean;
+  isCheckingSession?: boolean;
   products: Product[];
   title: string;
 }
@@ -19,6 +21,8 @@ export function ProductSection({
   onWish,
   products,
   title,
+  isAdding,
+  isCheckingSession,
 }: ProductSectionProps) {
   return (
     <section className={`product-section ${kind === "trending" ? "trending-section" : ""}`}>
@@ -31,7 +35,14 @@ export function ProductSection({
       </div>
       <div className="products">
         {products.map((product) => (
-          <ProductCard key={product.title} product={product} onAdd={onAdd} onWish={onWish} />
+          <ProductCard
+            key={product.title}
+            product={product}
+            onAdd={onAdd}
+            onWish={onWish}
+            isAdding={isAdding}
+            isCheckingSession={isCheckingSession}
+          />
         ))}
       </div>
       <Link to="/store" className="mobile-only see-all">

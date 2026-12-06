@@ -32,7 +32,11 @@ export const router = createBrowserRouter([
   },
   {
     path: "/cart",
-    Component: CartPage,
+    Component: () => (
+      <RequireAuthentication>
+        <CartPage />
+      </RequireAuthentication>
+    ),
   },
   {
     path: "/checkout",

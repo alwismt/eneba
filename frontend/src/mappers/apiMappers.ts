@@ -9,7 +9,7 @@ import type {
   BackendRegionDto,
   AddCartItemRequestDto,
   AuthStatusDto,
-  CartDto,
+  BackendCartDto,
   CategoryDto,
   CheckoutRequestDto,
   CheckoutResultDto,
@@ -242,14 +242,39 @@ export const mapPasswordUpdateRequest = (
   request: PasswordUpdateRequest,
 ): PasswordUpdateRequestDto => ({ ...request });
 
-export const mapCart = (dto: CartDto): Cart => ({
-  ...dto,
-  items: dto.items.map((item) => ({ ...item })),
-  totals: { ...dto.totals },
-});
+export const mapBackendCart = (dto: BackendCartDto): Cart => {
+  const items = dto.items.map((item) => {
+    const product = item.product;
+    const offer = product?.productOffer;
+    const price = Number(offer?.price ?? 0);
+    const validPrice = Number.isFinite(price) ? price : 0;
+    return {
+      id: item.id,
+      offerId: item.offerId,
+      currency: offer?.currency ?? "EUR",
+      platform: offer?.platform?.name ?? "",
+      region: offer?.region?.name ?? "",
+      title: product?.name ?? "Unavailable product",
+      image: resolveBackendImage(product?.thumbnail),
+      discount: "",
+      price: validPrice,
+      oldPrice: validPrice,
+      quantity: item.quantity,
+      selected: true,
+    };
+  });
+  const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
+  return {
+    id: dto.id,
+    items,
+    totals: { subtotal: total, discount: 0, total },
+  };
+};
 
 export const mapAddCartItemRequest = (request: AddCartItemRequest): AddCartItemRequestDto => ({
-  ...request,
+  offer_id: request.offerId,
+  quantity: request.quantity,
 });
 export const mapUpdateCartItemRequest = (
   request: UpdateCartItemRequest,

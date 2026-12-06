@@ -197,30 +197,35 @@ export interface PasswordUpdateRequestDto {
   password: string;
 }
 
-export interface CartItemDto {
+export interface BackendCartProductDto {
   id: string;
-  title: string;
-  image: string;
-  discount: string;
-  price: number;
-  oldPrice: number;
-  quantity: number;
-  selected: boolean;
+  name: string;
+  description?: string | null;
+  slug: string;
+  productType: string;
+  categoryId: string;
+  thumbnail?: string | null;
+  releaseDate?: string | null;
+  status: string;
+  productOffer?: BackendProductOfferDto | null;
 }
 
-export interface CartDto {
+export interface BackendCartItemDto {
   id: string;
-  items: CartItemDto[];
-  totals: {
-    subtotal: number;
-    discount: number;
-    total: number;
-  };
+  cartId: string;
+  offerId: string;
+  quantity: number;
+  product?: BackendCartProductDto | null;
+}
+
+export interface BackendCartDto {
+  id: string;
+  userId: string;
+  items: BackendCartItemDto[];
 }
 
 export interface AddCartItemRequestDto {
-  productId: string;
-  offerId?: string;
+  offer_id: string;
   quantity: number;
 }
 

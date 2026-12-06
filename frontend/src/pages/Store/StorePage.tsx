@@ -225,6 +225,8 @@ export default function StorePage() {
         <div className="store-intro">
           <h1>{category.data?.name ?? "Games, Gift Cards, Top-Ups & More | Best Deals"}</h1>
         </div>
+        {cart.actionError && <AsyncState type="error" message={cart.actionError} />}
+        {cart.successMessage && <p role="status">{cart.successMessage}</p>}
 
         <div className="store-mobile-controls mobile-only">
           <button onClick={() => setFilterOpen(true)}>
@@ -306,6 +308,8 @@ export default function StorePage() {
               <StoreProductGrid
                 products={displayedProducts}
                 onAdd={cart.addProduct}
+                isAdding={cart.isAdding}
+                isCheckingSession={cart.isCheckingSession}
                 hasNext={hasNext}
                 onNextPage={() => setPage((current) => current + 1)}
               />

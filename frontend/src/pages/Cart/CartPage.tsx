@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Icon, type IconName } from "../../components/common/Icon";
 import AsyncState from "../../components/common/AsyncState";
@@ -12,13 +12,14 @@ const cartBenefits: Array<{ icon: IconName; title: string; description: string }
   { icon: "trophy", title: "Big deals", description: "Great games at better prices" },
 ];
 
-const formatPrice = (value: number) => `€${value.toFixed(2)}`;
+const formatPrice = (value: number, currency: string) =>
+  new Intl.NumberFormat(undefined, { style: "currency", currency }).format(value);
 
 export default function CartPage() {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const cart = useCart();
-  const { items, selectedItems, totals: summary } = cart;
+  const { items, selectedItems } = cart;
 
   const itemCount = items.reduce((total, item) => total + item.quantity, 0);
   const allSelected = items.length > 0 && items.every((item) => item.selected);
@@ -47,6 +48,8 @@ export default function CartPage() {
     >
       <div className="cart-page">
         {cart.error && <AsyncState type="error" message={cart.error} onRetry={cart.retry} />}
+        {cart.actionError && <AsyncState type="error" message={cart.actionError} />}
+        {cart.successMessage && <p role="status">{cart.successMessage}</p>}
         <h1>
           Your Cart <span>({itemCount})</span>
         </h1>
@@ -60,7 +63,11 @@ export default function CartPage() {
                 </span>
                 Select all
               </button>
-              <button className="cart-remove-selected" onClick={cart.removeSelected}>
+              <button
+                className="cart-remove-selected"
+                onClick={cart.removeSelected}
+                disabled={!selectedItems.length || cart.isMutating}
+              >
                 <Icon name="trash" size={19} /> Remove selected
               </button>
             </div>
@@ -76,25 +83,28 @@ export default function CartPage() {
                     >
                       {item.selected && <Icon name="check" size={16} />}
                     </button>
-                    <img src={item.image} alt="" />
+                    {item.image && <img src={item.image} alt="" />}
                     <div className="cart-item-copy">
                       <h2>{item.title}</h2>
                       <p>
-                        <Icon name="monitor" size={17} /> PC <i /> <Icon name="globe" size={14} />{" "}
-                        Global
+                        <Icon name="monitor" size={17} /> {item.platform || "Digital"} <i />{" "}
+                        <Icon name="globe" size={14} /> {item.region || "Region unavailable"}
                       </p>
                       <small>
                         <Icon name="lightning" size={17} /> Instant Delivery
                       </small>
                     </div>
                     <div className="cart-item-price">
-                      <span>{item.discount}</span>
-                      <strong>{formatPrice(item.price)}</strong>
-                      <del>{formatPrice(item.oldPrice)}</del>
+                      {item.discount && <span>{item.discount}</span>}
+                      <strong>{formatPrice(item.price, item.currency ?? cart.currency)}</strong>
+                      {item.oldPrice > item.price && (
+                        <del>{formatPrice(item.oldPrice, item.currency ?? cart.currency)}</del>
+                      )}
                     </div>
                     <div className="cart-quantity" aria-label={`Quantity for ${item.title}`}>
                       <button
                         onClick={() => cart.changeQuantity(item.id, -1)}
+                        disabled={item.quantity <= 1 || cart.isMutating}
                         aria-label={`Decrease ${item.title} quantity`}
                       >
                         −
@@ -102,6 +112,7 @@ export default function CartPage() {
                       <b>{item.quantity}</b>
                       <button
                         onClick={() => cart.changeQuantity(item.id, 1)}
+                        disabled={item.quantity >= 99 || cart.isMutating}
                         aria-label={`Increase ${item.title} quantity`}
                       >
                         +
@@ -110,6 +121,7 @@ export default function CartPage() {
                     <button
                       className="cart-remove-item"
                       onClick={() => cart.removeItem(item.id)}
+                      disabled={cart.isMutating}
                       aria-label={`Remove ${item.title}`}
                     >
                       <Icon name="trash" size={20} />
@@ -129,18 +141,24 @@ export default function CartPage() {
           <aside className="cart-summary">
             <h2>Order summary</h2>
             <dl>
-              <div>
-                <dt>Subtotal ({selectedItems.reduce((sum, item) => sum + item.quantity, 0)})</dt>
-                <dd>{formatPrice(summary.subtotal)}</dd>
-              </div>
-              <div>
-                <dt>Discount</dt>
-                <dd className="cart-discount">−{formatPrice(summary.discount)}</dd>
-              </div>
-              <div className="cart-summary-total">
-                <dt>Total</dt>
-                <dd>{formatPrice(summary.total)}</dd>
-              </div>
+              {cart.totalsByCurrency.map((currencyTotals) => (
+                <Fragment key={currencyTotals.currency}>
+                  <div>
+                    <dt>Subtotal ({currencyTotals.quantity})</dt>
+                    <dd>{formatPrice(currencyTotals.subtotal, currencyTotals.currency)}</dd>
+                  </div>
+                  <div>
+                    <dt>Discount</dt>
+                    <dd className="cart-discount">
+                      −{formatPrice(currencyTotals.discount, currencyTotals.currency)}
+                    </dd>
+                  </div>
+                  <div className="cart-summary-total">
+                    <dt>Total</dt>
+                    <dd>{formatPrice(currencyTotals.total, currencyTotals.currency)}</dd>
+                  </div>
+                </Fragment>
+              ))}
             </dl>
             <button
               className="cart-checkout"

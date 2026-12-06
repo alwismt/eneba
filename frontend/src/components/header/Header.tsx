@@ -3,9 +3,9 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { Icon } from "../common/Icon";
 import { Logo } from "../common/Logo";
 import { SearchBox } from "../search/SearchBox";
-import { useCartStore } from "../../stores/cartStore";
 import { useAuthStore } from "../../stores/authStore";
 import { useLogout } from "../../hooks/useAuthentication";
+import { useCartQuery } from "../../hooks/useCart";
 import { getErrorMessage } from "../../api/errors";
 
 interface HeaderProps {
@@ -20,9 +20,11 @@ export function Header({ menuOpen, onOpenMenu }: HeaderProps) {
   const authenticatedUser = useAuthStore((state) => state.user);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const logout = useLogout();
-  const cartCount = useCartStore((state) =>
-    state.items.reduce((total, item) => total + item.quantity, 0),
-  );
+  const cart = useCartQuery();
+  const cartCount =
+    authStatus === "authenticated"
+      ? (cart.data?.items.reduce((total, item) => total + item.quantity, 0) ?? 0)
+      : 0;
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
   return (

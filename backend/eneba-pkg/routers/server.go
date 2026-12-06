@@ -6,6 +6,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/alwismt/eneba/eneba-pkg/routers/auth"
+	"github.com/alwismt/eneba/eneba-pkg/routers/cart"
 	"github.com/alwismt/eneba/eneba-pkg/routers/category"
 	"github.com/alwismt/eneba/eneba-pkg/routers/product"
 	"github.com/alwismt/eneba/eneba-pkg/routers/status"
@@ -29,6 +30,7 @@ func registerRoutes(r chi.Router) {
 	category.Register(r)
 	product.Register(r)
 	user.Register(r)
+	cart.Register(r)
 }
 
 func registerHandlers(h http.Handler) http.Handler {

@@ -11,6 +11,8 @@ type Repo struct {
 	AuthRepo          repo.AuthRepo
 	UserRepo          repo.UserRepo
 	TransactionRepo   repo.TransactionRepo
+	CartRepo          repo.CartRepo
+	CartItemsRepo     repo.CartItemsRepo
 }
 
 func NewRepository() *Repo {
@@ -23,5 +25,7 @@ func NewRepository() *Repo {
 		AuthRepo:          repo.NewAuthRepo(appEnv.dbConn),
 		UserRepo:          repo.NewUserRepo(appEnv.dbConn),
 		TransactionRepo:   repo.NewTransactionRepository(appEnv.dbConn),
+		CartRepo:          repo.NewCartRepo(appEnv.dbConn),
+		CartItemsRepo:     repo.NewCartItemsRepo(appEnv.dbConn),
 	}
 }

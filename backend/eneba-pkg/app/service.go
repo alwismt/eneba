@@ -12,6 +12,7 @@ type SVC struct {
 	CategoryService      service.CategoryService
 	ProductService       service.ProductService
 	ProductOffersService service.ProductOffersService
+	CartService          service.CartService
 	AuthService          service.AuthService
 	AuthConfig           *config.AuthConfiguration
 }
@@ -22,6 +23,7 @@ func NewService() *SVC {
 	svc.ProductService = service.NewProductService(appEnv.repo.ProductRepo, appEnv.repo.PlatformRepo, appEnv.repo.RegionRepo)
 	svc.CategoryService = service.NewCategoryService(appEnv.repo.CategoryRepo)
 	svc.ProductOffersService = service.NewProductOffersService(appEnv.repo.ProductOffersRepo)
+	svc.CartService = service.NewCartService(appEnv.repo.CartRepo, appEnv.repo.CartItemsRepo, appEnv.repo.TransactionRepo)
 	authConfig, err := config.LoadAuthConfig()
 	if err != nil {
 		logger.Fatal(context.Background(), err, "Failed to load authentication configuration")

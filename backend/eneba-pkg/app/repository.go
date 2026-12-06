@@ -13,6 +13,8 @@ type Repo struct {
 	TransactionRepo   repo.TransactionRepo
 	CartRepo          repo.CartRepo
 	CartItemsRepo     repo.CartItemsRepo
+	OrdersRepo        repo.OrdersRepo
+	OrderItemsRepo    repo.OrderItemsRepo
 }
 
 func NewRepository() *Repo {
@@ -27,5 +29,7 @@ func NewRepository() *Repo {
 		TransactionRepo:   repo.NewTransactionRepository(appEnv.dbConn),
 		CartRepo:          repo.NewCartRepo(appEnv.dbConn),
 		CartItemsRepo:     repo.NewCartItemsRepo(appEnv.dbConn),
+		OrdersRepo:        repo.NewOrdersRepo(appEnv.dbConn),
+		OrderItemsRepo:    repo.NewOrderItemsRepo(appEnv.dbConn),
 	}
 }

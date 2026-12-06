@@ -14,6 +14,7 @@ import (
 //mockery:generate: true
 type CartRepo interface {
 	GetOrCreateCartWithTx(ctx context.Context, tx sqlx.QueryerContext, userID uuid.UUID) (*model.Cart, error)
+	GetCartByUserID(ctx context.Context, userID uuid.UUID) (*model.Cart, error)
 }
 
 type cartRepo struct {
@@ -39,5 +40,14 @@ func (r *cartRepo) GetOrCreateCartWithTx(ctx context.Context, tx sqlx.QueryerCon
 		return nil, logger.Errorf(ctx, err, "failed to get or create cart")
 	}
 
+	return cart, nil
+}
+
+func (r *cartRepo) GetCartByUserID(ctx context.Context, userID uuid.UUID) (*model.Cart, error) {
+	cart := new(model.Cart)
+	q := `SELECT id, user_id, created_at, updated_at FROM carts WHERE user_id = $1`
+	if err := r.roDb.GetContext(ctx, cart, q, userID); err != nil {
+		return nil, logger.Errorf(ctx, err, "failed to get cart for user %s", userID)
+	}
 	return cart, nil
 }

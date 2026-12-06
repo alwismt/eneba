@@ -12,4 +12,9 @@ type CartItem struct {
 	Quantity  int       `db:"quantity" json:"quantity"`
 	CreatedAt time.Time `db:"created_at" json:"-"`
 	UpdatedAt time.Time `db:"updated_at" json:"-"`
+	Product   *Product  `db:"-" json:"product,omitempty"`
+
+	Cart *Cart `db:"-" json:"cart,omitempty"`
 }
+
+type CartItems []CartItem

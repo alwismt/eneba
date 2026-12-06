@@ -10,4 +10,5 @@ type Cart struct {
 	UserID    uuid.UUID `db:"user_id" json:"userId"`
 	CreatedAt time.Time `db:"created_at" json:"-"`
 	UpdatedAt time.Time `db:"updated_at" json:"-"`
+	Items     CartItems `db:"-" json:"items"`
 }

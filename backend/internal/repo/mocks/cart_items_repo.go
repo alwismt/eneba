@@ -136,3 +136,328 @@ func (_c *CartItemsRepo_AddOrIncrementCartItemWithTx_Call) RunAndReturn(run func
 	_c.Call.Return(run)
 	return _c
 }
+
+// DeleteCartItem provides a mock function for the type CartItemsRepo
+func (_mock *CartItemsRepo) DeleteCartItem(ctx context.Context, itemID uuid.UUID, userID uuid.UUID) error {
+	ret := _mock.Called(ctx, itemID, userID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DeleteCartItem")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, uuid.UUID) error); ok {
+		r0 = returnFunc(ctx, itemID, userID)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// CartItemsRepo_DeleteCartItem_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeleteCartItem'
+type CartItemsRepo_DeleteCartItem_Call struct {
+	*mock.Call
+}
+
+// DeleteCartItem is a helper method to define mock.On call
+//   - ctx context.Context
+//   - itemID uuid.UUID
+//   - userID uuid.UUID
+func (_e *CartItemsRepo_Expecter) DeleteCartItem(ctx any, itemID any, userID any) *CartItemsRepo_DeleteCartItem_Call {
+	return &CartItemsRepo_DeleteCartItem_Call{Call: _e.mock.On("DeleteCartItem", ctx, itemID, userID)}
+}
+
+func (_c *CartItemsRepo_DeleteCartItem_Call) Run(run func(ctx context.Context, itemID uuid.UUID, userID uuid.UUID)) *CartItemsRepo_DeleteCartItem_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 uuid.UUID
+		if args[1] != nil {
+			arg1 = args[1].(uuid.UUID)
+		}
+		var arg2 uuid.UUID
+		if args[2] != nil {
+			arg2 = args[2].(uuid.UUID)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *CartItemsRepo_DeleteCartItem_Call) Return(err error) *CartItemsRepo_DeleteCartItem_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *CartItemsRepo_DeleteCartItem_Call) RunAndReturn(run func(ctx context.Context, itemID uuid.UUID, userID uuid.UUID) error) *CartItemsRepo_DeleteCartItem_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// DeleteCartItems provides a mock function for the type CartItemsRepo
+func (_mock *CartItemsRepo) DeleteCartItems(ctx context.Context, userID uuid.UUID) error {
+	ret := _mock.Called(ctx, userID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DeleteCartItems")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID) error); ok {
+		r0 = returnFunc(ctx, userID)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// CartItemsRepo_DeleteCartItems_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeleteCartItems'
+type CartItemsRepo_DeleteCartItems_Call struct {
+	*mock.Call
+}
+
+// DeleteCartItems is a helper method to define mock.On call
+//   - ctx context.Context
+//   - userID uuid.UUID
+func (_e *CartItemsRepo_Expecter) DeleteCartItems(ctx any, userID any) *CartItemsRepo_DeleteCartItems_Call {
+	return &CartItemsRepo_DeleteCartItems_Call{Call: _e.mock.On("DeleteCartItems", ctx, userID)}
+}
+
+func (_c *CartItemsRepo_DeleteCartItems_Call) Run(run func(ctx context.Context, userID uuid.UUID)) *CartItemsRepo_DeleteCartItems_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 uuid.UUID
+		if args[1] != nil {
+			arg1 = args[1].(uuid.UUID)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *CartItemsRepo_DeleteCartItems_Call) Return(err error) *CartItemsRepo_DeleteCartItems_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *CartItemsRepo_DeleteCartItems_Call) RunAndReturn(run func(ctx context.Context, userID uuid.UUID) error) *CartItemsRepo_DeleteCartItems_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetCartItemByID provides a mock function for the type CartItemsRepo
+func (_mock *CartItemsRepo) GetCartItemByID(ctx context.Context, itemID uuid.UUID) (*model.CartItem, error) {
+	ret := _mock.Called(ctx, itemID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetCartItemByID")
+	}
+
+	var r0 *model.CartItem
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID) (*model.CartItem, error)); ok {
+		return returnFunc(ctx, itemID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID) *model.CartItem); ok {
+		r0 = returnFunc(ctx, itemID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.CartItem)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uuid.UUID) error); ok {
+		r1 = returnFunc(ctx, itemID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// CartItemsRepo_GetCartItemByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetCartItemByID'
+type CartItemsRepo_GetCartItemByID_Call struct {
+	*mock.Call
+}
+
+// GetCartItemByID is a helper method to define mock.On call
+//   - ctx context.Context
+//   - itemID uuid.UUID
+func (_e *CartItemsRepo_Expecter) GetCartItemByID(ctx any, itemID any) *CartItemsRepo_GetCartItemByID_Call {
+	return &CartItemsRepo_GetCartItemByID_Call{Call: _e.mock.On("GetCartItemByID", ctx, itemID)}
+}
+
+func (_c *CartItemsRepo_GetCartItemByID_Call) Run(run func(ctx context.Context, itemID uuid.UUID)) *CartItemsRepo_GetCartItemByID_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 uuid.UUID
+		if args[1] != nil {
+			arg1 = args[1].(uuid.UUID)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *CartItemsRepo_GetCartItemByID_Call) Return(cartItem *model.CartItem, err error) *CartItemsRepo_GetCartItemByID_Call {
+	_c.Call.Return(cartItem, err)
+	return _c
+}
+
+func (_c *CartItemsRepo_GetCartItemByID_Call) RunAndReturn(run func(ctx context.Context, itemID uuid.UUID) (*model.CartItem, error)) *CartItemsRepo_GetCartItemByID_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetCartItems provides a mock function for the type CartItemsRepo
+func (_mock *CartItemsRepo) GetCartItems(ctx context.Context, cartID uuid.UUID) (model.CartItems, error) {
+	ret := _mock.Called(ctx, cartID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetCartItems")
+	}
+
+	var r0 model.CartItems
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID) (model.CartItems, error)); ok {
+		return returnFunc(ctx, cartID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID) model.CartItems); ok {
+		r0 = returnFunc(ctx, cartID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(model.CartItems)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, uuid.UUID) error); ok {
+		r1 = returnFunc(ctx, cartID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// CartItemsRepo_GetCartItems_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetCartItems'
+type CartItemsRepo_GetCartItems_Call struct {
+	*mock.Call
+}
+
+// GetCartItems is a helper method to define mock.On call
+//   - ctx context.Context
+//   - cartID uuid.UUID
+func (_e *CartItemsRepo_Expecter) GetCartItems(ctx any, cartID any) *CartItemsRepo_GetCartItems_Call {
+	return &CartItemsRepo_GetCartItems_Call{Call: _e.mock.On("GetCartItems", ctx, cartID)}
+}
+
+func (_c *CartItemsRepo_GetCartItems_Call) Run(run func(ctx context.Context, cartID uuid.UUID)) *CartItemsRepo_GetCartItems_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 uuid.UUID
+		if args[1] != nil {
+			arg1 = args[1].(uuid.UUID)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *CartItemsRepo_GetCartItems_Call) Return(cartItems model.CartItems, err error) *CartItemsRepo_GetCartItems_Call {
+	_c.Call.Return(cartItems, err)
+	return _c
+}
+
+func (_c *CartItemsRepo_GetCartItems_Call) RunAndReturn(run func(ctx context.Context, cartID uuid.UUID) (model.CartItems, error)) *CartItemsRepo_GetCartItems_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UpdateCartItem provides a mock function for the type CartItemsRepo
+func (_mock *CartItemsRepo) UpdateCartItem(ctx context.Context, itemID uuid.UUID, userID uuid.UUID, quantity int) error {
+	ret := _mock.Called(ctx, itemID, userID, quantity)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateCartItem")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uuid.UUID, uuid.UUID, int) error); ok {
+		r0 = returnFunc(ctx, itemID, userID, quantity)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// CartItemsRepo_UpdateCartItem_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateCartItem'
+type CartItemsRepo_UpdateCartItem_Call struct {
+	*mock.Call
+}
+
+// UpdateCartItem is a helper method to define mock.On call
+//   - ctx context.Context
+//   - itemID uuid.UUID
+//   - userID uuid.UUID
+//   - quantity int
+func (_e *CartItemsRepo_Expecter) UpdateCartItem(ctx any, itemID any, userID any, quantity any) *CartItemsRepo_UpdateCartItem_Call {
+	return &CartItemsRepo_UpdateCartItem_Call{Call: _e.mock.On("UpdateCartItem", ctx, itemID, userID, quantity)}
+}
+
+func (_c *CartItemsRepo_UpdateCartItem_Call) Run(run func(ctx context.Context, itemID uuid.UUID, userID uuid.UUID, quantity int)) *CartItemsRepo_UpdateCartItem_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 uuid.UUID
+		if args[1] != nil {
+			arg1 = args[1].(uuid.UUID)
+		}
+		var arg2 uuid.UUID
+		if args[2] != nil {
+			arg2 = args[2].(uuid.UUID)
+		}
+		var arg3 int
+		if args[3] != nil {
+			arg3 = args[3].(int)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *CartItemsRepo_UpdateCartItem_Call) Return(err error) *CartItemsRepo_UpdateCartItem_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *CartItemsRepo_UpdateCartItem_Call) RunAndReturn(run func(ctx context.Context, itemID uuid.UUID, userID uuid.UUID, quantity int) error) *CartItemsRepo_UpdateCartItem_Call {
+	_c.Call.Return(run)
+	return _c
+}

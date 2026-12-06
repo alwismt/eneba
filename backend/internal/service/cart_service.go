@@ -2,12 +2,14 @@ package service
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"math"
 	"uuid"
 
 	"github.com/alwismt/eneba/internal/httpx/request"
 	"github.com/alwismt/eneba/internal/logger"
+	"github.com/alwismt/eneba/internal/model"
 	"github.com/alwismt/eneba/internal/repo"
 )
 
@@ -16,6 +18,10 @@ var ErrInvalidCartRequest = errors.New("invalid cart request")
 //mockery:generate: true
 type CartService interface {
 	AddToCart(ctx context.Context, req *request.AddToCartRequest, userID uuid.UUID) error
+	GetCartItems(ctx context.Context, userID uuid.UUID) (*model.Cart, error)
+	UpdateCartItem(ctx context.Context, itemID, userID uuid.UUID, req *request.UpdateCartItemRequest) error
+	DeleteCartItem(ctx context.Context, itemID, userID uuid.UUID) error
+	DeleteCart(ctx context.Context, userID uuid.UUID) error
 }
 
 type cartService struct {
@@ -62,5 +68,51 @@ func (s *cartService) AddToCart(ctx context.Context, req *request.AddToCartReque
 
 	tx.CanCommit = true
 	tx.End()
+	return nil
+}
+
+func (s *cartService) GetCartItems(ctx context.Context, userID uuid.UUID) (*model.Cart, error) {
+	cart, err := s.cartRepo.GetCartByUserID(ctx, userID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return &model.Cart{UserID: userID, Items: model.CartItems{}}, nil
+		}
+		return nil, logger.Errorf(ctx, err, "failed to get cart for user %s", userID)
+	}
+
+	cart.Items, err = s.cartItemsRepo.GetCartItems(ctx, cart.ID)
+	if err != nil {
+		return nil, logger.Errorf(ctx, err, "failed to get cart items for user %s", userID)
+	}
+	return cart, nil
+}
+
+func (s *cartService) UpdateCartItem(ctx context.Context, itemID, userID uuid.UUID, req *request.UpdateCartItemRequest) error {
+	if itemID == uuid.Nil() || userID == uuid.Nil() || req == nil || req.Quantity == 0 || req.Quantity > 99 {
+		return ErrInvalidCartRequest
+	}
+	if err := s.cartItemsRepo.UpdateCartItem(ctx, itemID, userID, int(req.Quantity)); err != nil {
+		return logger.Errorf(ctx, err, "failed to update cart item %s for user %s", itemID, userID)
+	}
+	return nil
+}
+
+func (s *cartService) DeleteCartItem(ctx context.Context, itemID, userID uuid.UUID) error {
+	if itemID == uuid.Nil() || userID == uuid.Nil() {
+		return ErrInvalidCartRequest
+	}
+	if err := s.cartItemsRepo.DeleteCartItem(ctx, itemID, userID); err != nil {
+		return logger.Errorf(ctx, err, "failed to delete cart item %s for user %s", itemID, userID)
+	}
+	return nil
+}
+
+func (s *cartService) DeleteCart(ctx context.Context, userID uuid.UUID) error {
+	if userID == uuid.Nil() {
+		return ErrInvalidCartRequest
+	}
+	if err := s.cartItemsRepo.DeleteCartItems(ctx, userID); err != nil {
+		return logger.Errorf(ctx, err, "failed to clear cart for user %s", userID)
+	}
 	return nil
 }

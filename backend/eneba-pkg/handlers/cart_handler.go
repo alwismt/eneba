@@ -23,7 +23,8 @@ type CartItemHandlerFunc func(http.ResponseWriter, *http.Request, *model.LoggedI
 type cartItemHandler struct {
 	cartRepo      repo.CartRepo
 	cartItemsRepo repo.CartItemsRepo
-	handlerFunc   CartItemHandlerFunc
+
+	handlerFunc CartItemHandlerFunc
 }
 
 func (h cartItemHandler) init(fn CartItemHandlerFunc) cartItemHandler {

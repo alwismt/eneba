@@ -5,11 +5,8 @@ CREATE TABLE orders (
     status          VARCHAR(20) NOT NULL DEFAULT 'pending'
       CHECK (status IN (
                         'pending',
-                        'processing',
                         'completed',
-                        'cancelled',
-                        'partially_refunded',
-                        'refunded'
+                        'cancelled'
         )),
 
     payment_status  VARCHAR(20) NOT NULL DEFAULT 'pending'
@@ -17,7 +14,6 @@ CREATE TABLE orders (
                                 'pending',
                                 'paid',
                                 'failed',
-                                'partially_refunded',
                                 'refunded'
         )),
 

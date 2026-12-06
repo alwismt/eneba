@@ -12,6 +12,7 @@ import (
 	"github.com/alwismt/eneba/internal/logger"
 	"github.com/alwismt/eneba/internal/model"
 	"github.com/alwismt/eneba/internal/repo"
+	"github.com/alwismt/eneba/internal/types"
 )
 
 var ErrInvalidCheckoutRequest = errors.New("invalid checkout request")
@@ -20,6 +21,7 @@ var ErrInvalidCheckoutRequest = errors.New("invalid checkout request")
 type OrderService interface {
 	Checkout(ctx context.Context, req *request.CheckoutRequest, userID uuid.UUID) (*model.Order, error)
 	GetOrderByID(ctx context.Context, orderID, userID uuid.UUID) (*model.Order, error)
+	GetOrderItemsByOrderID(ctx context.Context, order *model.Order) (err error)
 }
 
 type orderService struct {
@@ -71,9 +73,11 @@ func (s *orderService) Checkout(ctx context.Context, req *request.CheckoutReques
 
 	currency := items[0].Currency
 	order := &model.Order{
-		UserID:   userID,
-		Currency: currency,
-		Discount: decimal.Zero,
+		UserID:        userID,
+		Currency:      currency,
+		Discount:      decimal.Zero,
+		PaymentStatus: types.PaymentStatusPending,
+		Status:        types.OrderStatusPending,
 	}
 
 	for _, item := range items {
@@ -132,6 +136,19 @@ func (s *orderService) GetOrderByID(ctx context.Context, orderID, userID uuid.UU
 	}
 
 	return order, nil
+}
+
+func (s *orderService) GetOrderItemsByOrderID(ctx context.Context, order *model.Order) (err error) {
+	if order == nil {
+		return logger.Errorf(ctx, httpx.ErrBadRequest, "Invalid order")
+	}
+
+	order.Items, err = s.orderItemsRepo.GetOrderItemsByOrderID(ctx, order.ID)
+	if err != nil {
+		return logger.Errorf(ctx, err, "failed to load order items for order %s", order.ID)
+	}
+
+	return nil
 }
 
 func checkoutRepoError(ctx context.Context, err error) error {

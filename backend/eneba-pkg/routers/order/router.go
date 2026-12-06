@@ -1,6 +1,8 @@
 package order
 
 import (
+	"net/http"
+
 	"github.com/go-chi/chi/v5"
 
 	"github.com/alwismt/eneba/eneba-pkg/handlers"
@@ -20,6 +22,7 @@ func Register(r chi.Router) {
 		})
 
 		// route GET /api/v1/orders/{order_id}
-		r.Get("/"+params.OrderIdParm, handlers.UserSessionHandlerFunc(c.GetOrderByID))
+		r.Method(http.MethodGet, "/"+params.OrderIdParm, handlers.UserSessionHandler(
+			handlers.OrderHandler(c.GetOrderByID)))
 	})
 }

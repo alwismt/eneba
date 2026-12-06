@@ -2,6 +2,10 @@ package types
 
 type ProductType string
 type ProductStatus string
+type VendorStatus string
+type VerificationStatus string
+type PaymentStatus string
+type OrderStatus string
 
 const (
 	ProductStatusDraft    ProductStatus = "draft"
@@ -15,8 +19,6 @@ const (
 	ProductTypeSubscription ProductType = "subscription"
 )
 
-type VendorStatus string
-
 const (
 	VendorStatusPending   VendorStatus = "pending"
 	VendorStatusActive    VendorStatus = "active"
@@ -24,21 +26,21 @@ const (
 	VendorStatusRejected  VendorStatus = "rejected"
 )
 
-type VerificationStatus string
-
 const (
 	VerificationStatusPending  VerificationStatus = "pending"
 	VerificationStatusVerified VerificationStatus = "verified"
 	VerificationStatusRejected VerificationStatus = "rejected"
 )
 
-type PaymentStatus string
+const (
+	PaymentStatusPending  PaymentStatus = "pending"
+	PaymentStatusPaid     PaymentStatus = "paid"
+	PaymentStatusFailed   PaymentStatus = "failed"
+	PaymentStatusRefunded PaymentStatus = "refunded"
+)
 
 const (
-	PaymentStatusPending   PaymentStatus = "pending"
-	PaymentStatusPaid      PaymentStatus = "paid"
-	PaymentStatusFailed    PaymentStatus = "failed"
-	PaymentStatusCancelled PaymentStatus = "cancelled"
-	PaymentStatusExpired   PaymentStatus = "expired"
-	PaymentStatusRefunded  PaymentStatus = "refunded"
+	OrderStatusPending   OrderStatus = "pending"
+	OrderStatusCompleted OrderStatus = "completed"
+	OrderStatusCancelled OrderStatus = "cancelled"
 )

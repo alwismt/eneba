@@ -1,6 +1,8 @@
 package response
 
 import (
+	"github.com/shopspring/decimal"
+
 	"github.com/alwismt/eneba/internal/model"
 	"github.com/alwismt/eneba/internal/types"
 )
@@ -16,6 +18,8 @@ type ProductFilters struct {
 	ProductTypes []types.ProductType `json:"product_types,omitempty"`
 	Platform     *string             `json:"platform,omitempty"`
 	Region       *string             `json:"region,omitempty"`
+	PriceMin     *decimal.Decimal    `json:"price_min,omitempty"`
+	PriceMax     *decimal.Decimal    `json:"price_max,omitempty"`
 }
 
 type SortRequest struct {

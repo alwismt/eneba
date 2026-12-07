@@ -13,7 +13,7 @@ export const API_ENDPOINTS = {
   categoryProducts: (slug: string) => `${endpoint("/categories/slug", slug)}/products`,
   platforms: "/catalogs/platforms",
   regions: "/catalogs/regions",
-  search: "/search",
+  search: "/products/",
   trendingSearches: "/search/trending",
   login: "/auth/login",
   register: "/auth/register",

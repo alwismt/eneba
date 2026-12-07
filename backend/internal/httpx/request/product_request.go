@@ -4,14 +4,17 @@ import (
 	"fmt"
 	"uuid"
 
+	"github.com/shopspring/decimal"
+
 	"github.com/alwismt/eneba/internal/types"
 )
 
 type ProductListRequest struct {
+	Query      string            `json:"query,omitempty"`
 	Filters    ProductFilters    `json:"filters"`
 	Pagination PaginationRequest `json:"pagination"`
 	Sort       SortRequest       `json:"sort"`
-	CategoryID *uuid.UUID        `json:"-"`
+	CategoryID *uuid.UUID        `json:"category_id,omitempty"`
 }
 
 type ProductFilters struct {
@@ -19,6 +22,8 @@ type ProductFilters struct {
 	ProductTypes []types.ProductType `json:"product_types,omitempty"`
 	Platform     *string             `json:"platform,omitempty"`
 	Region       *string             `json:"region,omitempty"`
+	PriceMin     *decimal.Decimal    `json:"price_min,omitempty"`
+	PriceMax     *decimal.Decimal    `json:"price_max,omitempty"`
 }
 
 type SortRequest struct {

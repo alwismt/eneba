@@ -138,6 +138,14 @@ func (r *productRepo) GetProducts(ctx context.Context, req request.ProductListRe
 	var rows []productRow
 
 	where, offerWhere, args := buildProductWhere(req.Filters, req.CategoryID)
+	if query := strings.TrimSpace(req.Query); query != "" {
+		// Escape LIKE metacharacters so the user's text is treated as a literal substring.
+		searchText := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(query)
+		args = append(args, "%"+searchText+"%")
+		where += fmt.Sprintf(" AND (p.name ILIKE $%d ESCAPE E'\\\\'", len(args))
+		args = append(args, query)
+		where += fmt.Sprintf(" OR p.name %% $%d)", len(args))
+	}
 	sortColumn, sortOrder, err := buildProductOrder(req.Sort)
 	if err != nil {
 		return nil, 0, err
@@ -364,6 +372,16 @@ func buildProductWhere(filters request.ProductFilters, categoryID *uuid.UUID) (s
 			offerConditions,
 			fmt.Sprintf("rg.code = $%d", len(args)),
 		)
+	}
+
+	if filters.PriceMin != nil {
+		args = append(args, *filters.PriceMin)
+		offerConditions = append(offerConditions, fmt.Sprintf("po.price >= $%d", len(args)))
+	}
+
+	if filters.PriceMax != nil {
+		args = append(args, *filters.PriceMax)
+		offerConditions = append(offerConditions, fmt.Sprintf("po.price <= $%d", len(args)))
 	}
 
 	if categoryID != nil {

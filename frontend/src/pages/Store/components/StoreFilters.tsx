@@ -5,6 +5,8 @@ export interface StoreFilterState {
   platform: string;
   region: string;
   productTypes: string[];
+  minPrice: string;
+  maxPrice: string;
 }
 
 type StoreFilterKey = keyof StoreFilterState;
@@ -15,6 +17,7 @@ interface StoreFiltersProps {
   regions: StoreCatalogOption[];
   mobileOpen: boolean;
   onChange: (group: StoreFilterKey, value: string) => void;
+  onPriceChange: (key: "minPrice" | "maxPrice", value: string) => void;
   onClear: () => void;
   onClose: () => void;
 }
@@ -31,6 +34,7 @@ export function StoreFilters({
   regions,
   mobileOpen,
   onChange,
+  onPriceChange,
   onClear,
   onClose,
 }: StoreFiltersProps) {
@@ -93,6 +97,36 @@ export function StoreFilters({
             </div>
           </section>
         ))}
+        <section className="filter-section">
+          <div className="filter-title">
+            <strong>Price range</strong>
+            <Icon name="chevronDown" size={16} />
+          </div>
+          <div className="price-range-fields">
+            <label>
+              <span>Min</span>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={filters.minPrice}
+                onChange={(event) => onPriceChange("minPrice", event.target.value)}
+                aria-label="Minimum price"
+              />
+            </label>
+            <label>
+              <span>Max</span>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={filters.maxPrice}
+                onChange={(event) => onPriceChange("maxPrice", event.target.value)}
+                aria-label="Maximum price"
+              />
+            </label>
+          </div>
+        </section>
         <button className="apply-filters" onClick={onClose}>
           Show results
         </button>

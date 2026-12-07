@@ -1,6 +1,11 @@
 import { apiClient } from "../api/client";
 import { API_ENDPOINTS, USE_BACKEND_STORE, USE_MOCK_API, withQuery } from "../api/config";
-import { mockProductDetails, mockProductList, resolveMock } from "../data/mockApi";
+import {
+  mockProductDetails,
+  mockProductList,
+  mockSearchProducts,
+  resolveMock,
+} from "../data/mockApi";
 import {
   mapBackendProductListRequest,
   mapBackendProductListResponse,
@@ -27,7 +32,43 @@ export const productsService = {
     request: ProductListRequest = {},
     options: ServiceOptions = {},
   ): Promise<ProductListResponse> {
-    if (!USE_BACKEND_STORE) return resolveMock(mockProductList);
+    if (!USE_BACKEND_STORE) {
+      if (!request.query?.trim()) return resolveMock(mockProductList);
+
+      const query = request.query.trim().toLowerCase();
+      const matches = mockSearchProducts.filter((product) => {
+        const matchesQuery = product.title.toLowerCase().includes(query);
+        const matchesType =
+          !request.filters?.productTypes?.length ||
+          request.filters.productTypes.includes(product.productType ?? "");
+        const matchesPlatform =
+          !request.filters?.platform || product.platform === request.filters.platform;
+        const matchesRegion = !request.filters?.region || product.region === request.filters.region;
+        return matchesQuery && matchesType && matchesPlatform && matchesRegion;
+      });
+      const page = request.page ?? 1;
+      const pageSize = request.pageSize ?? 20;
+      const start = (page - 1) * pageSize;
+
+      return {
+        items: matches.slice(start, start + pageSize),
+        page,
+        pageSize,
+        totalItems: matches.length,
+        totalPages: Math.ceil(matches.length / pageSize),
+        hasNext: start + pageSize < matches.length,
+        hasPrevious: page > 1,
+      };
+    }
+
+    if (request.query?.trim()) {
+      const dto = await apiClient.query<BackendProductListResponseDto>(
+        API_ENDPOINTS.search,
+        mapBackendProductListRequest(request),
+        options,
+      );
+      return mapBackendProductListResponse(dto);
+    }
 
     if (request.category) {
       const dto = await apiClient.query<BackendProductListResponseDto>(

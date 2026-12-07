@@ -129,15 +129,25 @@ export interface BackendPaginationDto {
 export interface BackendProductListResponseDto {
   data: BackendProductDto[];
   pagination: BackendPaginationDto;
-  filters?: { product_types?: string[]; platform?: string; region?: string };
-  sort?: { by?: string; order?: string };
-}
-
-export interface BackendProductListRequestDto {
   filters?: {
     product_types?: string[];
     platform?: string;
     region?: string;
+    price_min?: number;
+    price_max?: number;
+  };
+  sort?: { by?: string; order?: string };
+}
+
+export interface BackendProductListRequestDto {
+  query?: string;
+  category_id?: string;
+  filters?: {
+    product_types?: string[];
+    platform?: string;
+    region?: string;
+    price_min?: number;
+    price_max?: number;
   };
   pagination: { page: number; limit: number };
   sort: { by: "created_at" | "name"; order: "asc" | "desc" };

@@ -177,9 +177,13 @@ export const mapBackendProductListRequest = (
       : {}),
     ...(request.filters?.platform ? { platform: request.filters.platform } : {}),
     ...(request.filters?.region ? { region: request.filters.region } : {}),
+    ...(request.filters?.priceMin !== undefined ? { price_min: request.filters.priceMin } : {}),
+    ...(request.filters?.priceMax !== undefined ? { price_max: request.filters.priceMax } : {}),
   };
 
   return {
+    ...(request.query ? { query: request.query } : {}),
+    ...(request.categoryId ? { category_id: request.categoryId } : {}),
     ...(Object.keys(filters).length ? { filters } : {}),
     pagination: {
       page: request.page ?? 1,

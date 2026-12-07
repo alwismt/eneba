@@ -70,6 +70,8 @@ func (s *productService) buildProductTree(products model.Products, req request.P
 		ProductTypes: req.Filters.ProductTypes,
 		Platform:     req.Filters.Platform,
 		Region:       req.Filters.Region,
+		PriceMin:     req.Filters.PriceMin,
+		PriceMax:     req.Filters.PriceMax,
 	}
 
 	sort := response.SortRequest{

@@ -5,12 +5,16 @@ export interface ProductFilters {
   platform?: string;
   region?: string;
   productTypes?: string[];
+  priceMin?: number;
+  priceMax?: number;
 }
 
 export type StoreSortBy = "created_at" | "name";
 export type StoreSortOrder = "asc" | "desc";
 
 export interface ProductListRequest extends PaginationParams {
+  query?: string;
+  categoryId?: string;
   sort?: { by: StoreSortBy; order: StoreSortOrder };
   filters?: ProductFilters;
   category?: string;

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { useSearch } from "../../hooks/useSearch";
 import { getProductPath } from "../../utils/productRoutes";
 import { Icon } from "../common/Icon";
@@ -11,7 +11,10 @@ interface SearchBoxProps {
 }
 
 export function SearchBox({ menuOpen, mobileOpen, onMobileClose }: SearchBoxProps) {
-  const [query, setQuery] = useState("");
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const searchQuery = searchParams.get("q") ?? "";
+  const [query, setQuery] = useState(searchQuery);
   const [focused, setFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const open = !menuOpen && (focused || mobileOpen);
@@ -25,6 +28,10 @@ export function SearchBox({ menuOpen, mobileOpen, onMobileClose }: SearchBoxProp
   }, [mobileOpen]);
 
   useEffect(() => {
+    setQuery(searchQuery);
+  }, [searchQuery]);
+
+  useEffect(() => {
     if (!menuOpen) return;
 
     setFocused(false);
@@ -35,6 +42,13 @@ export function SearchBox({ menuOpen, mobileOpen, onMobileClose }: SearchBoxProp
   const closeSearch = () => {
     setFocused(false);
     onMobileClose();
+  };
+
+  const openResults = () => {
+    const value = query.trim();
+    if (!value) return;
+    closeSearch();
+    navigate(`/store?q=${encodeURIComponent(value)}`);
   };
 
   const chooseTrendingSearch = (term: string) => {
@@ -61,6 +75,7 @@ export function SearchBox({ menuOpen, mobileOpen, onMobileClose }: SearchBoxProp
             onFocus={() => setFocused(true)}
             onKeyDown={(event) => {
               if (event.key === "Escape") closeSearch();
+              if (event.key === "Enter") openResults();
             }}
           />
           {(query || mobileOpen) && (

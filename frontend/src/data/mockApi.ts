@@ -268,19 +268,6 @@ const grandTheftAutoProducts: Product[] = [
 ];
 
 export const mockSearchProducts = [...grandTheftAutoProducts, ...bestDeals, ...trendingGames];
-export const mockTrendingSearches = [
-  "grand theft auto vi",
-  "gta6",
-  "gta grand theft auto vi",
-  "minecraft",
-  "robux",
-  "fortnite",
-  "gta 5",
-  "cyberpunk",
-  "nba 2k27",
-  "red dead redemption 2",
-];
-
 export function createMockSearchResponse(query: string, limit = 6): SearchResponse {
   const normalized = query.trim().toLowerCase();
   const items = normalized

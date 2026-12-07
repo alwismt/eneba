@@ -10,6 +10,14 @@ import (
 )
 
 func (c *controller) GetProducts(w http.ResponseWriter, r *http.Request) {
+	c.listProducts(w, r, false)
+}
+
+func (c *controller) SearchProducts(w http.ResponseWriter, r *http.Request) {
+	c.listProducts(w, r, true)
+}
+
+func (c *controller) listProducts(w http.ResponseWriter, r *http.Request, recordSearch bool) {
 	ctx := r.Context()
 
 	req := new(request.ProductListRequest)
@@ -33,12 +41,31 @@ func (c *controller) GetProducts(w http.ResponseWriter, r *http.Request) {
 		httpx.SendError(w, httpx.ErrBadRequest)
 		return
 	}
+	if recordSearch {
+		if err := c.searchService.RecordSearch(ctx, req.Query); err != nil {
+			_ = logger.Error(ctx, err, "failed to record product search")
+		}
+	}
 
 	if err = httpx.SendJson(w, http.StatusOK, products); err != nil {
 		_ = logger.Error(ctx, err, "failed to send products")
 		httpx.SendError(w, httpx.ErrBadRequest)
 	}
 	return
+}
+
+func (c *controller) GetTrendingSearches(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	searches, err := c.searchService.GetTrendingSearches(ctx)
+	if err != nil {
+		_ = logger.Error(ctx, err, "failed to get trending searches")
+		httpx.SendError(w, httpx.ErrBadRequest)
+		return
+	}
+	if err = httpx.SendJson(w, http.StatusOK, searches); err != nil {
+		_ = logger.Error(ctx, err, "failed to send trending searches")
+		httpx.SendError(w, httpx.ErrBadRequest)
+	}
 }
 
 func (c *controller) GetProduct(w http.ResponseWriter, r *http.Request, product *model.Product) {

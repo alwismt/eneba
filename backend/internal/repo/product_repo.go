@@ -45,6 +45,7 @@ type productRow struct {
 	OfferPlatformID          uuid.UUID                `db:"offer_platform_id"`
 	OfferRegionID            uuid.UUID                `db:"offer_region_id"`
 	OfferPrice               decimal.Decimal          `db:"offer_price"`
+	OfferOriginalPrice       *decimal.Decimal         `db:"offer_original_price"`
 	OfferCurrency            string                   `db:"offer_currency"`
 	OfferQnt                 uint                     `db:"offer_qnt"`
 	OfferPlatform            string                   `db:"offer_platform"`
@@ -164,6 +165,13 @@ func (r *productRepo) GetProducts(ctx context.Context, req request.ProductListRe
 			JOIN region rg ON rg.id = po.region_id
 			WHERE po.product_id = p.id AND po.status = 'active' ` + offerWhere + `)`
 	}
+	offerOrder := "po.price ASC, po.id ASC"
+	if req.Sort.By == types.SortTypeBestDeals {
+		offerOrder = `CASE
+			WHEN po.original_price > po.price AND po.original_price > 0
+			THEN (po.original_price - po.price) / po.original_price
+			END DESC NULLS LAST, po.price ASC, po.id ASC`
+	}
 	query := fmt.Sprintf(`SELECT
 			p.*,
 			COALESCE(o.id, '00000000-0000-0000-0000-000000000000'::uuid) AS offer_id,
@@ -171,6 +179,7 @@ func (r *productRepo) GetProducts(ctx context.Context, req request.ProductListRe
 			COALESCE(o.platform_id, '00000000-0000-0000-0000-000000000000'::uuid) AS offer_platform_id,
 			COALESCE(o.region_id, '00000000-0000-0000-0000-000000000000'::uuid) AS offer_region_id,
 			COALESCE(o.price, 0) AS offer_price,
+			o.original_price AS offer_original_price,
 			COALESCE(o.currency, '') AS offer_currency,
 			COALESCE(o.qnt, 0) AS offer_qnt,
 			COALESCE(o.platform_name, '') AS offer_platform,
@@ -191,6 +200,7 @@ func (r *productRepo) GetProducts(ctx context.Context, req request.ProductListRe
 				po.platform_id,
 				po.region_id,
 				po.price,
+				po.original_price,
 				po.currency,
 				(SELECT COUNT(*) FROM product_offer_keys pok
 				 WHERE pok.product_offer_id = po.id AND pok.status = 'available') AS qnt,
@@ -211,14 +221,14 @@ func (r *productRepo) GetProducts(ctx context.Context, req request.ProductListRe
 			WHERE po.product_id = p.id
 			  AND po.status = 'active'
 			  %s
-			ORDER BY po.price ASC, po.id ASC
+			ORDER BY %s
 			LIMIT 1
 		) o ON TRUE
 			WHERE p.status = 'active'
 		  AND p.deleted_at IS NULL
 		  %s
 		ORDER BY %s %s, p.id DESC
-		LIMIT $%d OFFSET $%d`, offerWhere, productWhere, sortColumn, sortOrder, len(args)+1, len(args)+2)
+			LIMIT $%d OFFSET $%d`, offerWhere, offerOrder, productWhere, sortColumn, sortOrder, len(args)+1, len(args)+2)
 
 	queryArgs := append([]any{}, args...)
 	queryArgs = append(queryArgs, *req.Pagination.Limit, req.Pagination.Offset())
@@ -230,16 +240,17 @@ func (r *productRepo) GetProducts(ctx context.Context, req request.ProductListRe
 	for _, row := range rows {
 		if row.OfferID != uuid.Nil() {
 			row.Product.ProductOffer = &model.ProductOffer{
-				ID:         row.OfferID,
-				ProductID:  row.ID,
-				VendorID:   row.OfferVendorID,
-				PlatformID: row.OfferPlatformID,
-				RegionID:   row.OfferRegionID,
-				Price:      row.OfferPrice,
-				Currency:   row.OfferCurrency,
-				Qnt:        row.OfferQnt,
-				Platform:   &model.Platform{ID: row.OfferPlatformID, Name: row.OfferPlatform},
-				Region:     &model.Region{ID: row.OfferRegionID, Name: row.OfferRegion, Code: row.OfferRegionCode},
+				ID:            row.OfferID,
+				ProductID:     row.ID,
+				VendorID:      row.OfferVendorID,
+				PlatformID:    row.OfferPlatformID,
+				RegionID:      row.OfferRegionID,
+				Price:         row.OfferPrice,
+				OriginalPrice: row.OfferOriginalPrice,
+				Currency:      row.OfferCurrency,
+				Qnt:           row.OfferQnt,
+				Platform:      &model.Platform{ID: row.OfferPlatformID, Name: row.OfferPlatform},
+				Region:        &model.Region{ID: row.OfferRegionID, Name: row.OfferRegion, Code: row.OfferRegionCode},
 				Vendor: &model.VendorProfile{
 					ID: row.OfferVendorID, UserID: row.VendorUserID, Name: row.VendorName, Slug: row.VendorSlug,
 					Type: row.VendorType, CountryCode: row.VendorCountry, Status: row.VendorStatus,
@@ -410,6 +421,12 @@ func buildProductOrder(sort request.SortRequest) (string, string, error) {
 		column = "p.created_at"
 	case types.SortTypeName:
 		column = "p.name"
+	case types.SortTypeBestDeals:
+		column = `(CASE
+			WHEN o.original_price > o.price AND o.original_price > 0
+			THEN (o.original_price - o.price) / o.original_price
+			END)`
+		return column, "DESC NULLS LAST", nil
 	default:
 		return "", "", fmt.Errorf("unsupported sort field: %s", sort.By)
 	}

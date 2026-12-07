@@ -41,6 +41,10 @@ CREATE INDEX idx_product_offer_keys_available
   ON product_offer_keys(product_offer_id, created_at)
   WHERE status = 'available';
 
+CREATE INDEX idx_product_offer_key_available
+  ON product_offer_keys (product_offer_id)
+  WHERE status = 'available';
+
 CREATE INDEX idx_product_offer_keys_reserved
   ON product_offer_keys(reserved_until)
   WHERE status = 'reserved';

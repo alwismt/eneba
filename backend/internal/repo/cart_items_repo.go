@@ -89,6 +89,7 @@ type cartItemDetailsRow struct {
 	ProductReleaseDate *time.Time          `db:"product_release_date"`
 	ProductStatus      types.ProductStatus `db:"product_status"`
 	Price              decimal.Decimal     `db:"price"`
+	OriginalPrice      *decimal.Decimal    `db:"original_price"`
 	Currency           string              `db:"currency"`
 	OfferStatus        string              `db:"offer_status"`
 	PlatformID         uuid.UUID           `db:"platform_id"`
@@ -105,7 +106,7 @@ func (r *cartItemsRepo) GetCartItems(ctx context.Context, cartID uuid.UUID) (mod
 			p.id AS product_id, p.name AS product_name, p.description AS product_description,
 			p.slug AS product_slug, p.product_type, p.category_id AS product_category_id,
 			p.thumbnail AS product_thumbnail, p.release_date AS product_release_date, p.status AS product_status,
-			po.price, po.currency, po.status AS offer_status,
+			po.price, po.original_price, po.currency, po.status AS offer_status,
 			pl.id AS platform_id, pl.name AS platform_name,
 			r.id AS region_id, r.name AS region_name, r.code AS region_code
 		FROM cart_items ci
@@ -125,7 +126,8 @@ func (r *cartItemsRepo) GetCartItems(ctx context.Context, cartID uuid.UUID) (mod
 		region := &model.Region{ID: row.RegionID, Name: row.RegionName, Code: row.RegionCode}
 		offer := &model.ProductOffer{
 			ID: row.OfferID, ProductID: row.ProductID, PlatformID: row.PlatformID, RegionID: row.RegionID,
-			Price: row.Price, Currency: row.Currency, Status: row.OfferStatus, Platform: platform, Region: region,
+			Price: row.Price, OriginalPrice: row.OriginalPrice, Currency: row.Currency,
+			Status: row.OfferStatus, Platform: platform, Region: region,
 		}
 		row.CartItem.Product = &model.Product{
 			ID: row.ProductID, Name: row.ProductName, Description: row.ProductDescription, Slug: row.ProductSlug,

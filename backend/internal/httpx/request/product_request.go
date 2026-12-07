@@ -41,9 +41,12 @@ func (s *SortRequest) Normalize() error {
 	}
 
 	switch s.By {
-	case types.SortTypeCreatedAt, types.SortTypeName:
+	case types.SortTypeCreatedAt, types.SortTypeName, types.SortTypeBestDeals:
 	default:
 		return fmt.Errorf("invalid sort field: %s", s.By)
+	}
+	if s.By == types.SortTypeBestDeals {
+		s.Order = types.SortOrderDesc
 	}
 
 	switch s.Order {

@@ -70,6 +70,8 @@ export interface BackendProductOfferDto {
   platformId: string;
   regionId: string;
   price: number | string;
+  originalPrice?: number | string | null;
+  discountPercent?: number | string | null;
   currency: string;
   qnt: number;
   status?: string;
@@ -150,7 +152,7 @@ export interface BackendProductListRequestDto {
     price_max?: number;
   };
   pagination: { page: number; limit: number };
-  sort: { by: "created_at" | "name"; order: "asc" | "desc" };
+  sort: { by: "created_at" | "name" | "best_deals"; order: "asc" | "desc" };
 }
 
 export interface BackendCategoryDto {

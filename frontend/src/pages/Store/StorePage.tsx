@@ -40,6 +40,7 @@ const sortOptions: Record<string, { by: StoreSortBy; order: StoreSortOrder }> = 
   newest: { by: "created_at", order: "desc" },
   "name-asc": { by: "name", order: "asc" },
   "name-desc": { by: "name", order: "desc" },
+  "best-deals": { by: "best_deals", order: "desc" },
 };
 
 export default function StorePage() {
@@ -317,6 +318,7 @@ export default function StorePage() {
                 <option value="newest">Newest</option>
                 <option value="name-asc">Name A–Z</option>
                 <option value="name-desc">Name Z–A</option>
+                <option value="best-deals">Best Deals</option>
               </select>
             </span>
           </label>
@@ -342,6 +344,7 @@ export default function StorePage() {
                   <option value="newest">Newest</option>
                   <option value="name-asc">Name A–Z</option>
                   <option value="name-desc">Name Z–A</option>
+                  <option value="best-deals">Best Deals</option>
                 </select>
               </label>
             </div>

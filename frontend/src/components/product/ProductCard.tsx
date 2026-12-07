@@ -62,7 +62,14 @@ export function ProductCard({
       </button>
       <div className="product-card-footer">
         <div className="prices">
-          {product.oldPrice && <del>{product.oldPrice}</del>}
+          {product.discountPercent !== undefined && product.oldPrice ? (
+            <span className="prices-original">
+              <del>{product.oldPrice}</del>
+              <b className="discount-percent">-{Math.round(product.discountPercent)}%</b>
+            </span>
+          ) : (
+            product.oldPrice && <del>{product.oldPrice}</del>
+          )}
           {product.price && <strong>{product.price}</strong>}
         </div>
         <button

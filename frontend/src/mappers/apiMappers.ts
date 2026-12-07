@@ -71,6 +71,7 @@ export const mapProductListResponse = (dto: ProductListResponseDto): ProductList
 export const mapBackendProduct = (dto: BackendProductDto): Product => {
   const offer = dto.productOffer;
   const priceValue = offer ? Number(offer.price) : undefined;
+  const discount = getOfferDiscount(offer);
   const platforms = dto.platforms?.map(({ id, name }) => ({ id, name }));
   const regions = dto.regions?.map(({ id, name, code }) => ({ id, name, code }));
 
@@ -80,13 +81,14 @@ export const mapBackendProduct = (dto: BackendProductDto): Product => {
     title: dto.name,
     productType: dto.productType,
     platform: offer?.platform?.name ?? platforms?.[0]?.name ?? "",
-    oldPrice: "",
+    oldPrice: discount ? formatBackendPrice(discount.originalPrice, offer!.currency) : "",
     price:
       offer && priceValue !== undefined && Number.isFinite(priceValue)
         ? formatBackendPrice(priceValue, offer.currency)
         : "",
     priceValue: Number.isFinite(priceValue) ? priceValue : undefined,
     currency: offer?.currency,
+    discountPercent: discount?.percent,
     discount: "",
     image: resolveBackendImage(dto.thumbnail),
     offerId: offer?.id,
@@ -128,6 +130,7 @@ export const mapBackendProductDetails = (
 export const mapBackendProductOffers = (offers: BackendProductOfferDto[]) =>
   offers.map((offer) => {
     const priceValue = Number(offer.price);
+    const discount = getOfferDiscount(offer);
     const platform = offer.platform?.name ?? "";
     const region = offer.region?.name ?? "";
 
@@ -135,9 +138,9 @@ export const mapBackendProductOffers = (offers: BackendProductOfferDto[]) =>
       id: offer.id,
       seller: offer.vendor?.name ?? "",
       verified: offer.vendor?.verification_status === "verified",
-      discount: "",
+      discount: discount ? `-${Math.round(discount.percent)}%` : "",
       price: Number.isFinite(priceValue) ? formatBackendPrice(priceValue, offer.currency) : "",
-      oldPrice: "",
+      oldPrice: discount ? formatBackendPrice(discount.originalPrice, offer.currency) : "",
       mark: platform.slice(0, 2).toUpperCase() || "OFFER",
       inStock: offer.status === "active" && offer.qnt > 0,
       priceValue: Number.isFinite(priceValue) ? priceValue : undefined,
@@ -148,6 +151,24 @@ export const mapBackendProductOffers = (offers: BackendProductOfferDto[]) =>
       vendor: offer.vendor ? mapBackendVendor(offer.vendor) : undefined,
     };
   });
+
+const getOfferDiscount = (offer?: BackendProductOfferDto | null) => {
+  if (!offer || offer.originalPrice == null || offer.discountPercent == null) return undefined;
+  const originalPrice = Number(offer.originalPrice);
+  const price = Number(offer.price);
+  const percent = Number(offer.discountPercent);
+  if (
+    !Number.isFinite(originalPrice) ||
+    !Number.isFinite(price) ||
+    !Number.isFinite(percent) ||
+    originalPrice <= price ||
+    originalPrice === 0 ||
+    percent <= 0
+  ) {
+    return undefined;
+  }
+  return { originalPrice, percent };
+};
 
 const mapBackendVendor = (vendor: NonNullable<BackendProductOfferDto["vendor"]>) => ({
   id: vendor.id,

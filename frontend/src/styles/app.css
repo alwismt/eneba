@@ -402,6 +402,17 @@ footer {
   color: #a99db5;
   font-size: 11px;
 }
+.prices-original {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.prices .discount-percent {
+  color: #85ff00;
+  font-size: 11px;
+  line-height: 1.15;
+  font-weight: 800;
+}
 .prices strong {
   font-size: 16px;
   line-height: 1.1;
@@ -1129,6 +1140,9 @@ main:has(.store-page) {
 }
 .store-product-grid .prices del {
   line-height: 1.15;
+  font-size: 12px;
+}
+.store-product-grid .prices .discount-percent {
   font-size: 12px;
 }
 .store-product-grid .prices strong {

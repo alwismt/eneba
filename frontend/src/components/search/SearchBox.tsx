@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useSearch } from "../../hooks/useSearch";
 import { getProductPath } from "../../utils/productRoutes";
@@ -44,8 +44,8 @@ export function SearchBox({ menuOpen, mobileOpen, onMobileClose }: SearchBoxProp
     onMobileClose();
   };
 
-  const openResults = () => {
-    const value = query.trim();
+  const openResults = (searchValue = query) => {
+    const value = searchValue.trim();
     if (!value) return;
     closeSearch();
     navigate(`/store?q=${encodeURIComponent(value)}`);
@@ -53,7 +53,7 @@ export function SearchBox({ menuOpen, mobileOpen, onMobileClose }: SearchBoxProp
 
   const chooseTrendingSearch = (term: string) => {
     setQuery(term);
-    inputRef.current?.focus();
+    openResults(term);
   };
 
   return (
@@ -95,16 +95,41 @@ export function SearchBox({ menuOpen, mobileOpen, onMobileClose }: SearchBoxProp
             {!normalizedQuery ? (
               <div className="trending-searches">
                 <h2>Trending searches</h2>
-                {search.trendingSearches.map((term) => (
-                  <button type="button" onClick={() => chooseTrendingSearch(term)} key={term}>
-                    <Icon name="arrowRight" size={17} />
-                    <span>{term}</span>
-                  </button>
-                ))}
+                {search.trendingLoading ? (
+                  <p className="search-empty" role="status">
+                    Loading trending searches…
+                  </p>
+                ) : search.trendingError ? (
+                  <p className="search-empty" role="alert">
+                    Trending searches couldn’t load.{" "}
+                    <button onClick={search.retryTrending}>Try again</button>
+                  </p>
+                ) : search.trendingSearches.length ? (
+                  search.trendingSearches.map((item) => (
+                    <button
+                      type="button"
+                      onClick={() => chooseTrendingSearch(item.query)}
+                      key={item.query}
+                    >
+                      <Icon name="arrowRight" size={17} />
+                      <span>{item.query}</span>
+                    </button>
+                  ))
+                ) : (
+                  <p className="search-empty">No trending searches yet.</p>
+                )}
               </div>
             ) : (
               <div className="search-suggestions">
-                {suggestions.length ? (
+                {search.loading ? (
+                  <p className="search-empty" role="status">
+                    Searching products…
+                  </p>
+                ) : search.error ? (
+                  <p className="search-empty" role="alert">
+                    Search results couldn’t load.
+                  </p>
+                ) : suggestions.length ? (
                   suggestions.map((product) => (
                     <Link to={getProductPath(product)} onClick={closeSearch} key={product.title}>
                       <img src={product.image} alt="" />

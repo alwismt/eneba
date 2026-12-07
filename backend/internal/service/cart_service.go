@@ -84,6 +84,11 @@ func (s *cartService) GetCartItems(ctx context.Context, userID uuid.UUID) (*mode
 	if err != nil {
 		return nil, logger.Errorf(ctx, err, "failed to get cart items for user %s", userID)
 	}
+	for i := range cart.Items {
+		if cart.Items[i].Product != nil {
+			calculateProductOfferDiscount(cart.Items[i].Product.ProductOffer)
+		}
+	}
 	return cart, nil
 }
 

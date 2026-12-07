@@ -9,7 +9,7 @@ export interface ProductFilters {
   priceMax?: number;
 }
 
-export type StoreSortBy = "created_at" | "name";
+export type StoreSortBy = "created_at" | "name" | "best_deals";
 export type StoreSortOrder = "asc" | "desc";
 
 export interface ProductListRequest extends PaginationParams {

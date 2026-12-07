@@ -7,6 +7,7 @@ export interface Product {
   platform: string;
   productType?: string;
   oldPrice?: string;
+  discountPercent?: number;
   price?: string;
   priceValue?: number;
   currency?: string;

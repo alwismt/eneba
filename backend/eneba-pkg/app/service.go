@@ -12,6 +12,7 @@ import (
 type SVC struct {
 	CategoryService            service.CategoryService
 	ProductService             service.ProductService
+	SearchService              service.SearchService
 	ProductOffersService       service.ProductOffersService
 	CartService                service.CartService
 	OrderService               service.OrderService
@@ -32,6 +33,7 @@ func NewService() *SVC {
 	svc.DigitalKeyEncryptionConfig = digitalKeyEncryptionConfig
 
 	svc.ProductService = service.NewProductService(appEnv.repo.ProductRepo, appEnv.repo.PlatformRepo, appEnv.repo.RegionRepo)
+	svc.SearchService = service.NewSearchService(appEnv.repo.SearchRepo)
 	svc.CategoryService = service.NewCategoryService(appEnv.repo.CategoryRepo)
 	svc.ProductOffersService = service.NewProductOffersService(appEnv.repo.ProductOffersRepo)
 	svc.CartService = service.NewCartService(appEnv.repo.CartRepo, appEnv.repo.CartItemsRepo, appEnv.repo.TransactionRepo)

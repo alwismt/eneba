@@ -55,6 +55,9 @@ func (s *productService) GetProducts(ctx context.Context, req request.ProductLis
 }
 
 func (s *productService) buildProductTree(products model.Products, req request.ProductListRequest, productsCount uint) (response.ProductsResponse, error) {
+	for i := range products {
+		calculateProductOfferDiscount(products[i].ProductOffer)
+	}
 	totalPages := (productsCount + *req.Pagination.Limit - 1) / (*req.Pagination.Limit)
 
 	pagination := response.Pagination{

@@ -15,6 +15,8 @@ func Register(r chi.Router) {
 	r.Route("/products", func(r chi.Router) {
 		// swagger:route QUERY /api/v1/product Product GetProducts
 		r.Query("/", c.GetProducts)
+		r.Query("/search", c.SearchProducts)
+		r.Get("/search/trending", c.GetTrendingSearches)
 
 		// swagger:route GET /api/v1/products/id/{product_id} Product GetProductByID
 		r.Method(http.MethodGet, "/id/"+params.ProductIdParm, handlers.ProductHandler(c.GetProduct))

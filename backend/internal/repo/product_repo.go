@@ -48,6 +48,7 @@ type productRow struct {
 	OfferOriginalPrice       *decimal.Decimal         `db:"offer_original_price"`
 	OfferCurrency            string                   `db:"offer_currency"`
 	OfferQnt                 uint                     `db:"offer_qnt"`
+	OfferStatus              string                   `db:"offer_status"`
 	OfferPlatform            string                   `db:"offer_platform"`
 	OfferRegion              string                   `db:"offer_region"`
 	OfferRegionCode          string                   `db:"offer_region_code"`
@@ -182,6 +183,7 @@ func (r *productRepo) GetProducts(ctx context.Context, req request.ProductListRe
 			o.original_price AS offer_original_price,
 			COALESCE(o.currency, '') AS offer_currency,
 			COALESCE(o.qnt, 0) AS offer_qnt,
+			COALESCE(o.offer_status, '') AS offer_status,
 			COALESCE(o.platform_name, '') AS offer_platform,
 			COALESCE(o.region_name, '') AS offer_region,
 			COALESCE(o.region_code, '') AS offer_region_code,
@@ -202,6 +204,7 @@ func (r *productRepo) GetProducts(ctx context.Context, req request.ProductListRe
 				po.price,
 				po.original_price,
 				po.currency,
+				po.status AS offer_status,
 				(SELECT COUNT(*) FROM product_offer_keys pok
 				 WHERE pok.product_offer_id = po.id AND pok.status = 'available') AS qnt,
 				pl.name AS platform_name,
@@ -249,6 +252,7 @@ func (r *productRepo) GetProducts(ctx context.Context, req request.ProductListRe
 				OriginalPrice: row.OfferOriginalPrice,
 				Currency:      row.OfferCurrency,
 				Qnt:           row.OfferQnt,
+				Status:        row.OfferStatus,
 				Platform:      &model.Platform{ID: row.OfferPlatformID, Name: row.OfferPlatform},
 				Region:        &model.Region{ID: row.OfferRegionID, Name: row.OfferRegion, Code: row.OfferRegionCode},
 				Vendor: &model.VendorProfile{

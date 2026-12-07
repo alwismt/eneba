@@ -92,7 +92,10 @@ export const mapBackendProduct = (dto: BackendProductDto): Product => {
     platforms,
     regions,
     canAddToCart: Boolean(
-      offer && Number.isFinite(priceValue) && offer.status === "active" && offer.qnt > 0,
+      offer &&
+      Number.isFinite(priceValue) &&
+      (offer.status === undefined || offer.status === "active") &&
+      offer.qnt > 0,
     ),
   };
 };

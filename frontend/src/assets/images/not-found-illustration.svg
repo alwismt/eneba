@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 470" fill="none">
+  <defs>
+    <linearGradient id="digits" x1="220" x2="520" y1="70" y2="330" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#C878FF"/>
+      <stop offset="1" stop-color="#572093"/>
+    </linearGradient>
+    <linearGradient id="left" x1="226" x2="343" y1="304" y2="443" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A52FFF"/>
+      <stop offset="1" stop-color="#6817C9"/>
+    </linearGradient>
+    <linearGradient id="front" x1="349" x2="500" y1="294" y2="441" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A540FF"/>
+      <stop offset="1" stop-color="#7420D5"/>
+    </linearGradient>
+    <linearGradient id="shoe" x1="370" x2="457" y1="416" y2="454" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF"/>
+      <stop offset="1" stop-color="#C7B5F1"/>
+    </linearGradient>
+    <filter id="shadow" width="150%" height="220%" x="-25%" y="-60%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="13"/>
+    </filter>
+  </defs>
+  <text x="360" y="258" fill="url(#digits)" font-family="Arial, sans-serif" font-size="270" font-weight="800" letter-spacing="-16" text-anchor="middle">404</text>
+  <ellipse cx="360" cy="429" fill="#090314" opacity=".55" rx="210" ry="17" filter="url(#shadow)"/>
+  <path d="m246 282 107-20 139 43-107 30-139-53Z" fill="#D3B4FF" stroke="#EBD9FF" stroke-width="4" stroke-linejoin="round"/>
+  <path d="m246 282 107-20v158l-107-28V282Z" fill="url(#left)" stroke="#EBD9FF" stroke-width="4" stroke-linejoin="round"/>
+  <path d="m353 262 139 43v129l-139-14V262Z" fill="url(#front)" stroke="#EBD9FF" stroke-width="4" stroke-linejoin="round"/>
+  <path d="m272 296 54-10v91l-54-14v-67Z" fill="#8D24EA" opacity=".7"/>
+  <path d="M291 315c14-8 23-8 36 0m-36 0c13 7 22 7 36 0m-36 0c13-23 23-23 36 0m-36 0c13 23 23 23 36 0" stroke="#FFD846" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="300" cy="331" r="9" fill="#40E1CB"/>
+  <circle cx="321" cy="331" r="9" fill="#F52A91"/>
+  <path d="m398 321 27 27m0-27-27 27m47 2 24 24m0-24-24 24" stroke="#190B32" stroke-width="10" stroke-linecap="round"/>
+  <path d="M405 384c19-15 38-15 57 0" stroke="#190B32" stroke-width="8" stroke-linecap="round"/>
+  <path d="m286 404-11 21c-5 10 1 19 13 19h41c10 0 17-11 12-20l-12-22-43 2Z" fill="url(#shoe)" stroke="#FFF" stroke-width="4"/>
+  <path d="m404 410 2 19c1 10 10 16 21 15l37-5c11-2 14-14 6-22l-19-20-47 13Z" fill="url(#shoe)" stroke="#FFF" stroke-width="4"/>
+  <path d="M295 428h39m-32 10h34m87-4 43-5m-38 15 38-5" stroke="#8B69C2" stroke-width="4" stroke-linecap="round"/>
+  <path d="M404 245c-23-18-11-34 7-39 18-5 14-20-3-24-18-4-10-19 4-20" stroke="#E9D8FF" stroke-width="6" stroke-linecap="round"/>
+  <path d="m212 326-29-8m39 24-31 6m305-17 26-14" stroke="#C178FF" stroke-width="7" stroke-linecap="round"/>
+</svg>

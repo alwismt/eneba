@@ -16,6 +16,7 @@ import CartPage from "./pages/Cart/CartPage";
 import CheckoutPage from "./pages/Checkout/CheckoutPage";
 import ProductDetailsPage from "./pages/Product/ProductDetailsPage";
 import StorePage from "./pages/Store/StorePage";
+import NotFoundPage from "./pages/NotFound/NotFoundPage";
 
 export const router = createBrowserRouter([
   {
@@ -89,6 +90,10 @@ export const router = createBrowserRouter([
   {
     path: "/product/:productSlug",
     Component: ProductDetailsPage,
+  },
+  {
+    path: "*",
+    Component: NotFoundPage,
   },
 ]);
 

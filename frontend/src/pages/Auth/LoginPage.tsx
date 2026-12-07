@@ -18,6 +18,8 @@ export default function LoginPage() {
   const buyNow = useBuyNow();
   const [resumeError, setResumeError] = useState<string | null>(null);
   const [resumingAction, setResumingAction] = useState(false);
+  const pendingAction = (location.state as { resumeProductAction?: PendingProductAction } | null)
+    ?.resumeProductAction;
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -31,7 +33,6 @@ export default function LoginPage() {
         from?: { pathname?: string; search?: string; hash?: string };
         resumeProductAction?: PendingProductAction;
       } | null;
-      const pendingAction = state?.resumeProductAction;
       if (pendingAction?.type === "add-to-cart") {
         setResumingAction(true);
         try {
@@ -96,6 +97,13 @@ export default function LoginPage() {
           <header>
             <h1>Sign in to Eneba</h1>
             <p>Access your orders and exclusive deals.</p>
+            {pendingAction && (
+              <p role="status">
+                {pendingAction.type === "add-to-cart"
+                  ? `Sign in to add ${pendingAction.product.title} to your cart.`
+                  : `Sign in to continue to checkout for ${pendingAction.product.title}.`}
+              </p>
+            )}
           </header>
           <form onSubmit={submit}>
             {login.error && <AsyncState type="error" message={getErrorMessage(login.error)} />}

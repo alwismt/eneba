@@ -74,7 +74,7 @@ export function ProductCard({
             isBuying ? `Starting purchase for ${product.title}` : `Buy ${product.title} now`
           }
         >
-          {isBuying ? "…" : <Icon name="lightning" size={18} />}
+          {isBuying ? "…" : "Buy"}
         </button>
         <button
           className="add-cart"

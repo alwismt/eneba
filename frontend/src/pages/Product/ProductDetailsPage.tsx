@@ -70,7 +70,21 @@ export default function ProductDetailsPage() {
     if (!selectedProductOffer?.inStock || productState.offersLoading || productState.offersError)
       return;
     try {
-      const order = await buyNow.execute({ offerId: selectedProductOffer.id, quantity: 1 });
+      const buyProduct: Product = {
+        ...productState.data!,
+        offerId: selectedProductOffer.id,
+        price: selectedProductOffer.price,
+        priceValue: selectedProductOffer.priceValue,
+        currency: selectedProductOffer.currency ?? productState.data!.currency,
+        platform: selectedProductOffer.platform ?? productState.data!.platform,
+        region: selectedProductOffer.region ?? productState.data!.region,
+        qnt: selectedProductOffer.qnt,
+        canAddToCart: selectedProductOffer.inStock,
+      };
+      const order = await buyNow.execute(
+        { offerId: selectedProductOffer.id, quantity: 1 },
+        buyProduct,
+      );
       if (order) navigate(`/checkout?order_id=${encodeURIComponent(order.id)}`);
     } catch {
       // The action hook exposes the error to the page for a visible message.

@@ -13,7 +13,7 @@ export default function HomePage() {
   const handleBuyNow = async (product: Parameters<typeof cart.addProduct>[0]) => {
     if (!product.offerId) return null;
     try {
-      return await buyNow.execute({ offerId: product.offerId, quantity: 1 });
+      return await buyNow.execute({ offerId: product.offerId, quantity: 1 }, product);
     } catch {
       return null;
     }

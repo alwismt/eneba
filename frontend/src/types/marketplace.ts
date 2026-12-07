@@ -24,6 +24,12 @@ export interface Product {
   canAddToCart?: boolean;
 }
 
+export interface PendingProductAction {
+  type: "add-to-cart" | "buy-now";
+  product: Product;
+  quantity: number;
+}
+
 export interface ProductVendor {
   id: string;
   userId: string;

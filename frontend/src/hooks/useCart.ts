@@ -7,7 +7,7 @@ import { useAuthenticationSession } from "./useAuthentication";
 import { cartService } from "../services/cart.service";
 import { useAuthStore } from "../stores/authStore";
 import type { AddCartItemRequest, Cart, CartItem, UpdateCartItemRequest } from "../types/cart";
-import type { Product } from "../types/marketplace";
+import type { PendingProductAction, Product } from "../types/marketplace";
 
 export function useCartQuery() {
   const authStatus = useAuthStore((state) => state.status);
@@ -127,8 +127,16 @@ export function useCartActions() {
       try {
         const verifiedSession = await session.refetch();
         if (!verifiedSession.data) {
-          if (verifiedSession.error) handleUnauthorized(verifiedSession.error);
-          navigate("/login", { state: { from: location }, replace: true });
+          const resumeProductAction: PendingProductAction = {
+            type: "add-to-cart",
+            product,
+            quantity: 1,
+          };
+          if (verifiedSession.error instanceof ApiError && verifiedSession.error.status === 401) {
+            handleUnauthorized(verifiedSession.error, resumeProductAction);
+          } else {
+            navigate("/login", { state: { from: location, resumeProductAction }, replace: true });
+          }
           return false;
         }
 
@@ -328,13 +336,13 @@ function useUnauthorizedCartResponse() {
   const clearAuthentication = useAuthStore((state) => state.clearAuthentication);
 
   return useCallback(
-    (error: unknown) => {
+    (error: unknown, resumeProductAction?: PendingProductAction) => {
       if (!(error instanceof ApiError) || error.status !== 401) return;
 
       clearAuthentication();
       queryClient.removeQueries({ queryKey: cartQueryKey, exact: true });
       queryClient.removeQueries({ queryKey: authSessionQueryKey, exact: true });
-      navigate("/login", { state: { from: location }, replace: true });
+      navigate("/login", { state: { from: location, resumeProductAction }, replace: true });
     },
     [clearAuthentication, location, navigate, queryClient],
   );

@@ -8,6 +8,8 @@ node_modules/
 !.env-example
 !.env.example
 deploy/**/cert/
+backend/bin/
+backend/cmd/eneba-api/eneba-api.env
 
 # IDE/editor temporary files
 .idea/

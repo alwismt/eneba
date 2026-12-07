@@ -121,7 +121,7 @@ export default function StorePage() {
   const handleBuyNow = async (product: Product) => {
     if (!product.offerId) return null;
     try {
-      return await buyNow.execute({ offerId: product.offerId, quantity: 1 });
+      return await buyNow.execute({ offerId: product.offerId, quantity: 1 }, product);
     } catch {
       return null;
     }

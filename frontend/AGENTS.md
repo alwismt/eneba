@@ -2,7 +2,7 @@ Eneba React + Vite + Tailwind CSS project.
 
 ## Development Server
 
-A Vite development server is **already running** on `$PORT` (3000).
+A Vite development server is **already running** on `$PORT` (4000).
 
 - Preview URL: The user can access the running app through the preview panel
 - Hot reload: Changes to source files are reflected immediately

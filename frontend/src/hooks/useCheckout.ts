@@ -10,6 +10,7 @@ import { useAuthStore } from "../stores/authStore";
 import { useApiAction } from "./useApiAction";
 import type { BuyNowRequest, CheckoutRequest, CheckoutResult } from "../types/checkout";
 import type { ServiceOptions } from "../types/api";
+import type { PendingProductAction, Product } from "../types/marketplace";
 
 export function useCheckoutSubmission() {
   const queryClient = useQueryClient();
@@ -34,20 +35,25 @@ export function useBuyNow() {
   const pendingRef = useRef(false);
 
   const buyNow = useCallback(
-    async (request: BuyNowRequest) => {
+    async (request: BuyNowRequest, product: Product) => {
       if (pendingRef.current) return null;
       pendingRef.current = true;
       try {
         const verifiedSession = await refetchSession();
+        const resumeProductAction: PendingProductAction = {
+          type: "buy-now",
+          product,
+          quantity: request.quantity,
+        };
         if (verifiedSession.error instanceof ApiError && verifiedSession.error.status === 401) {
           clearAuthentication();
           queryClient.removeQueries({ queryKey: authSessionQueryKey, exact: true });
-          navigate("/login", { state: { from: location }, replace: true });
+          navigate("/login", { state: { from: location, resumeProductAction }, replace: true });
           return null;
         }
         if (!verifiedSession.data) {
           if (verifiedSession.error) throw verifiedSession.error;
-          navigate("/login", { state: { from: location }, replace: true });
+          navigate("/login", { state: { from: location, resumeProductAction }, replace: true });
           return null;
         }
 
@@ -58,7 +64,7 @@ export function useBuyNow() {
           if (error instanceof ApiError && error.status === 401) {
             clearAuthentication();
             queryClient.removeQueries({ queryKey: authSessionQueryKey, exact: true });
-            navigate("/login", { state: { from: location }, replace: true });
+            navigate("/login", { state: { from: location, resumeProductAction }, replace: true });
             return null;
           }
           throw error;

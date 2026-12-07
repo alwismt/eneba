@@ -13,15 +13,9 @@ import type {
   BackendCartDto,
   CheckoutRequestDto,
   LoginRequestDto,
-  OrderDto,
   PasswordResetRequestDto,
   PasswordUpdateRequestDto,
-  ProductDetailsDto,
-  ProductDto,
-  ProductListResponseDto,
   RegistrationRequestDto,
-  SearchQueryDto,
-  SearchResponseDto,
   UpdateCartItemRequestDto,
   UserProfileDto,
 } from "../types/apiContracts";
@@ -40,25 +34,11 @@ import type {
   StoreCatalogOption,
   StoreCategory,
   SearchRequest,
-  SearchResponse,
 } from "../types/catalog";
 import type { BuyNowRequest, CheckoutRequest } from "../types/checkout";
 import type { Product, ProductDetails } from "../types/marketplace";
-import type { Order, OrderDetails } from "../types/order";
+import type { OrderDetails } from "../types/order";
 import { IMAGE_BASE_URL } from "../api/config";
-
-export const mapProduct = (dto: ProductDto): Product => ({ ...dto });
-
-export const mapProductDetails = (dto: ProductDetailsDto): ProductDetails => ({
-  ...dto,
-  offers: dto.offers.map((offer) => ({ ...offer })),
-  relatedProducts: dto.relatedProducts.map(mapProduct),
-});
-
-export const mapProductListResponse = (dto: ProductListResponseDto): ProductListResponse => ({
-  ...dto,
-  items: dto.items.map(mapProduct),
-});
 
 export const mapBackendProduct = (dto: BackendProductDto): Product => {
   const offer = dto.productOffer;
@@ -248,13 +228,6 @@ function formatReleaseDate(value?: string | null) {
   return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat().format(date);
 }
 
-export const mapSearchResponse = (dto: SearchResponseDto): SearchResponse => ({
-  items: dto.items.map(mapProduct),
-  totalItems: dto.totalItems,
-});
-
-export const mapSearchRequest = (request: SearchRequest): SearchQueryDto => ({ ...request });
-
 export const mapUserProfile = (dto: UserProfileDto): UserProfile => {
   const name = `${dto.firstName} ${dto.lastName}`.trim();
   const initials = `${dto.firstName[0] ?? ""}${dto.lastName[0] ?? ""}`.toUpperCase();
@@ -348,9 +321,4 @@ export const mapBackendOrderDetails = (dto: BackendOrderDto): OrderDetails => ({
     createdAt: item.createdAt,
     updatedAt: item.updatedAt,
   })),
-});
-
-export const mapOrder = (dto: OrderDto): Order => ({
-  ...dto,
-  items: dto.items.map((item) => ({ ...item })),
 });

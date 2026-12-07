@@ -2,11 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { getErrorMessage } from "../api/errors";
 import { orderKeysQueryKey, orderQueryKey } from "../api/queryKeys";
 import { ordersService } from "../services/orders.service";
-import { useApiResource } from "./useApiResource";
-
-export function useOrder(orderId: string) {
-  return useApiResource((signal) => ordersService.getById(orderId, { signal }), [orderId]);
-}
 
 export function useOrderDetails(orderId: string, pollForPayment = false) {
   const query = useQuery({

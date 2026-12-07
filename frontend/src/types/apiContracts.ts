@@ -4,45 +4,6 @@
  * These types describe backend transport contracts. Keep them isolated from UI models
  * so services can adapt them without exposing wire formats to pages.
  */
-export interface ProductDto {
-  id?: string;
-  title: string;
-  platform: string;
-  oldPrice: string;
-  price: string;
-  discount: string;
-  image: string;
-}
-
-export interface SellerOfferDto {
-  id: string;
-  seller: string;
-  discount: string;
-  price: string;
-  oldPrice: string;
-  mark: string;
-  inStock: boolean;
-}
-
-export interface ProductDetailsDto extends ProductDto {
-  slug: string;
-  description: string;
-  gallery: string[];
-  platformName: string;
-  region: string;
-  releaseDate: string;
-  offers: SellerOfferDto[];
-  relatedProducts: ProductDto[];
-}
-
-export interface ProductListResponseDto {
-  items: ProductDto[];
-  page: number;
-  pageSize: number;
-  totalItems: number;
-  totalPages: number;
-}
-
 export interface BackendProductOfferDto {
   id: string;
   productId: string;
@@ -141,16 +102,6 @@ export interface BackendCategoryDto {
   slug: string;
   parentId?: string;
   children?: BackendCategoryDto[];
-}
-
-export interface SearchResponseDto {
-  items: ProductDto[];
-  totalItems: number;
-}
-
-export interface SearchQueryDto {
-  query: string;
-  limit?: number;
 }
 
 export interface UserProfileDto {
@@ -282,20 +233,4 @@ export interface PaymentInitiationDto {
   currency: string;
   status: string;
   client_secret: string;
-}
-
-export interface DigitalItemDto {
-  id: string;
-  title: string;
-  image: string;
-  key: string;
-}
-
-export interface OrderDto {
-  id: string;
-  displayId: string;
-  customerName: string;
-  customerEmail: string;
-  createdAtLabel: string;
-  items: DigitalItemDto[];
 }

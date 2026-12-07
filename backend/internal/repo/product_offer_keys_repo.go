@@ -137,7 +137,7 @@ func (r *productOfferKeysRepo) ReleaseOrderKeysWithTx(ctx context.Context, tx *s
 
 func (r *productOfferKeysRepo) GetOrderKeys(ctx context.Context, userID, orderID uuid.UUID) (model.ProductOfferKeys, error) {
 	keys := make(model.ProductOfferKeys, 0)
-	query := `SELECT k.id, k.order_item_id, k.product_offer_id, k.encrypted_key, k.status, k.created_at
+	query := `SELECT k.id, k.order_item_id, k.product_offer_id, k.encrypted_key, k.key_fingerprint, k.status, k.created_at
 		FROM product_offer_keys k
 		JOIN order_items oi ON oi.id = k.order_item_id
 		JOIN orders o ON o.id = oi.order_id
@@ -145,11 +145,6 @@ func (r *productOfferKeysRepo) GetOrderKeys(ctx context.Context, userID, orderID
 		ORDER BY oi.created_at, oi.id, k.created_at, k.id`
 	if err := r.roDb.SelectContext(ctx, &keys, query, orderID, userID); err != nil {
 		return nil, logger.Errorf(ctx, err, "failed to get keys for order %s and user %s", orderID, userID)
-	}
-
-	for i := range keys {
-		keys[i].Key = string(keys[i].EncryptedKey)
-		keys[i].EncryptedKey = nil
 	}
 
 	return keys, nil

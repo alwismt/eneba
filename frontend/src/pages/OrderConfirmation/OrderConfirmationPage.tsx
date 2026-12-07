@@ -108,7 +108,7 @@ export default function OrderConfirmationPage() {
         productImageQueries.map((query) => query.data?.image),
       )
     : [];
-  const displayOrderId = order.id.slice(0, 8).toUpperCase();
+  const displayOrderId = order.id.toUpperCase();
   const createdAt = new Date(order.createdAt);
   const createdAtLabel = Number.isNaN(createdAt.getTime())
     ? order.createdAt

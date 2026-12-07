@@ -10,19 +10,26 @@ import (
 )
 
 type SVC struct {
-	CategoryService      service.CategoryService
-	ProductService       service.ProductService
-	ProductOffersService service.ProductOffersService
-	CartService          service.CartService
-	OrderService         service.OrderService
-	PaymentService       service.PaymentService
-	StripeService        service.StripeService
-	AuthService          service.AuthService
-	AuthConfig           *config.AuthConfiguration
+	CategoryService            service.CategoryService
+	ProductService             service.ProductService
+	ProductOffersService       service.ProductOffersService
+	CartService                service.CartService
+	OrderService               service.OrderService
+	PaymentService             service.PaymentService
+	StripeService              service.StripeService
+	AuthService                service.AuthService
+	AuthConfig                 *config.AuthConfiguration
+	DigitalKeyEncryptionConfig *config.DigitalKeyEncryptionConfiguration
 }
 
 func NewService() *SVC {
 	svc := new(SVC)
+	digitalKeyEncryptionConfig, err := config.LoadDigitalKeyEncryptionConfig()
+	if err != nil {
+		logger.Fatal(context.Background(), err, "Failed to load digital key encryption configuration")
+		return svc
+	}
+	svc.DigitalKeyEncryptionConfig = digitalKeyEncryptionConfig
 
 	svc.ProductService = service.NewProductService(appEnv.repo.ProductRepo, appEnv.repo.PlatformRepo, appEnv.repo.RegionRepo)
 	svc.CategoryService = service.NewCategoryService(appEnv.repo.CategoryRepo)
@@ -33,6 +40,7 @@ func NewService() *SVC {
 		appEnv.repo.OrderItemsRepo,
 		appEnv.repo.ProductOfferKeysRepo,
 		appEnv.repo.TransactionRepo,
+		digitalKeyEncryptionConfig.Secret,
 	)
 	svc.StripeService = service.NewStripeService(
 		os.Getenv("API_STRIPE_SECRET_KEY"),

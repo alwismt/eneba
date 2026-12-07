@@ -24,23 +24,26 @@ type OrderService interface {
 	Checkout(ctx context.Context, req *request.CheckoutRequest, userID uuid.UUID) (*model.Order, error)
 	GetOrderByID(ctx context.Context, orderID, userID uuid.UUID) (*model.Order, error)
 	GetOrderItemsByOrderID(ctx context.Context, order *model.Order) (err error)
-	GetOrderKeys(ctx context.Context, order *model.Order, userID uuid.UUID) (model.ProductOfferKeys, error)
+	GetOrderKeys(ctx context.Context, order *model.Order, userID uuid.UUID) (model.OrderKeysResponse, error)
 }
 
 type orderService struct {
-	ordersRepo      repo.OrdersRepo
-	orderItemsRepo  repo.OrderItemsRepo
-	productKeysRepo repo.ProductOfferKeysRepo
-	transactionRepo repo.TransactionRepo
+	ordersRepo                 repo.OrdersRepo
+	orderItemsRepo             repo.OrderItemsRepo
+	productKeysRepo            repo.ProductOfferKeysRepo
+	transactionRepo            repo.TransactionRepo
+	digitalKeyEncryptionSecret string
 }
 
 func NewOrderService(ordersRepo repo.OrdersRepo, orderItemsRepo repo.OrderItemsRepo,
-	productKeysRepo repo.ProductOfferKeysRepo, transactionRepo repo.TransactionRepo) OrderService {
+	productKeysRepo repo.ProductOfferKeysRepo, transactionRepo repo.TransactionRepo,
+	digitalKeyEncryptionSecret string) OrderService {
 	return &orderService{
-		ordersRepo:      ordersRepo,
-		orderItemsRepo:  orderItemsRepo,
-		productKeysRepo: productKeysRepo,
-		transactionRepo: transactionRepo,
+		ordersRepo:                 ordersRepo,
+		orderItemsRepo:             orderItemsRepo,
+		productKeysRepo:            productKeysRepo,
+		transactionRepo:            transactionRepo,
+		digitalKeyEncryptionSecret: digitalKeyEncryptionSecret,
 	}
 }
 
@@ -156,7 +159,7 @@ func (s *orderService) GetOrderItemsByOrderID(ctx context.Context, order *model.
 	return nil
 }
 
-func (s *orderService) GetOrderKeys(ctx context.Context, order *model.Order, userID uuid.UUID) (model.ProductOfferKeys, error) {
+func (s *orderService) GetOrderKeys(ctx context.Context, order *model.Order, userID uuid.UUID) (model.OrderKeysResponse, error) {
 	if order == nil || order.ID == uuid.Nil() || userID == uuid.Nil() || order.UserID != userID {
 		return nil, logger.Errorf(ctx, httpx.ErrBadRequest, "invalid order or user ID for order keys")
 	}
@@ -169,7 +172,24 @@ func (s *orderService) GetOrderKeys(ctx context.Context, order *model.Order, use
 		return nil, logger.Errorf(ctx, err, "failed to load keys for order %s and user %s", order.ID, userID)
 	}
 
-	return keys, nil
+	response := make(model.OrderKeysResponse, 0, len(keys))
+	for _, key := range keys {
+		plaintext, err := DecryptDigitalKey(key.EncryptedKey, key.KeyFingerprint, s.digitalKeyEncryptionSecret)
+		if err != nil {
+			return nil, logger.Errorf(ctx, err, "failed to verify key %s for order item %s", key.ID, key.OrderItemID)
+		}
+
+		response = append(response, model.OrderKeyResponse{
+			ID:             key.ID,
+			OrderItemID:    key.OrderItemID,
+			ProductOfferID: key.ProductOfferID,
+			Key:            plaintext,
+			Status:         key.Status,
+			CreatedAt:      key.CreatedAt,
+		})
+	}
+
+	return response, nil
 }
 
 func checkoutRepoError(ctx context.Context, err error) error {

@@ -208,7 +208,7 @@ export const mapBackendProductListRequest = (
     ...(Object.keys(filters).length ? { filters } : {}),
     pagination: {
       page: request.page ?? 1,
-      limit: request.pageSize ?? 20,
+      limit: request.pageSize ?? 15,
     },
     sort: request.sort ?? { by: "created_at", order: "desc" },
   };

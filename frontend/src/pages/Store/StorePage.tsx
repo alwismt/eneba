@@ -96,7 +96,7 @@ export default function StorePage() {
     category: categorySlug,
     categoryId: searchQuery ? category.data?.id : undefined,
     page,
-    pageSize: 20,
+    pageSize: 15,
     filters: {
       platform: filters.platform || undefined,
       region: regionCode,

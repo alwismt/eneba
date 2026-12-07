@@ -97,36 +97,6 @@ export function StoreFilters({
             </div>
           </section>
         ))}
-        <section className="filter-section">
-          <div className="filter-title">
-            <strong>Price range</strong>
-            <Icon name="chevronDown" size={16} />
-          </div>
-          <div className="price-range-fields">
-            <label>
-              <span>Min</span>
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={filters.minPrice}
-                onChange={(event) => onPriceChange("minPrice", event.target.value)}
-                aria-label="Minimum price"
-              />
-            </label>
-            <label>
-              <span>Max</span>
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={filters.maxPrice}
-                onChange={(event) => onPriceChange("maxPrice", event.target.value)}
-                aria-label="Maximum price"
-              />
-            </label>
-          </div>
-        </section>
         <button className="apply-filters" onClick={onClose}>
           Show results
         </button>

@@ -47,7 +47,7 @@ export const productsService = {
         return matchesQuery && matchesType && matchesPlatform && matchesRegion;
       });
       const page = request.page ?? 1;
-      const pageSize = request.pageSize ?? 20;
+      const pageSize = request.pageSize ?? 15;
       const start = (page - 1) * pageSize;
 
       return {

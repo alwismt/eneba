@@ -6,6 +6,7 @@ import { Benefits } from "../../../components/sections/Benefits";
 import { HeroBanner } from "../../../components/sections/HeroBanner";
 import { PopularGiftCards } from "../../../components/sections/PopularGiftCards";
 import { useHomeData } from "../../../hooks/useHomeData";
+import { useProducts } from "../../../hooks/useCatalog";
 import { MobileLayout } from "../../../layouts/MobileLayout";
 import type { Product } from "../../../types/marketplace";
 
@@ -18,6 +19,11 @@ interface HomeContentProps {
 
 export function HomeContent({ onAdd, onWish, isAdding, isCheckingSession }: HomeContentProps) {
   const { data, error, loading, retry } = useHomeData();
+  const bestDeals = useProducts({
+    page: 1,
+    pageSize: 15,
+    sort: { by: "best_deals", order: "desc" },
+  });
 
   if (loading && !data) return <AsyncState type="loading" />;
   if (error && !data) return <AsyncState type="error" message={error} onRetry={retry} />;
@@ -35,8 +41,22 @@ export function HomeContent({ onAdd, onWish, isAdding, isCheckingSession }: Home
       </MobileLayout>
       <ProductSection
         title="Best deals"
-        products={data.featuredProducts}
+        products={(bestDeals.data?.items ?? []).slice(0, 6)}
+        status={
+          bestDeals.isPending ? (
+            <AsyncState type="loading" />
+          ) : bestDeals.error && !bestDeals.data ? (
+            <AsyncState
+              type="error"
+              message="We couldn’t load best deals."
+              onRetry={() => void bestDeals.refetch()}
+            />
+          ) : !bestDeals.data?.items.length ? (
+            <AsyncState type="empty" message="No best deals are available right now." />
+          ) : undefined
+        }
         linkText="See all deals"
+        linkTo="/store?sort=best-deals"
         onAdd={onAdd}
         onWish={onWish}
         isAdding={isAdding}

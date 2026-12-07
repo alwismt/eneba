@@ -7,7 +7,7 @@ type PaginationRequest struct {
 
 const (
 	defaultPage  uint = 1
-	defaultLimit uint = 20
+	defaultLimit uint = 15
 	maxLimit     uint = 100
 )
 

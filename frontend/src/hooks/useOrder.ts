@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { getErrorMessage } from "../api/errors";
 import { USE_MOCK_API } from "../api/config";
-import { orderQueryKey } from "../api/queryKeys";
+import { orderKeysQueryKey, orderQueryKey } from "../api/queryKeys";
 import { mockOrder } from "../data/mockApi";
 import { ordersService } from "../services/orders.service";
 import { useApiResource } from "./useApiResource";
@@ -29,6 +29,23 @@ export function useOrderDetails(orderId: string, pollForPayment = false) {
         ? false
         : 1500;
     },
+  });
+
+  return {
+    data: query.data,
+    loading: query.isPending,
+    error: query.error ? getErrorMessage(query.error) : null,
+    retry: () => void query.refetch(),
+  };
+}
+
+export function useOrderKeys(orderId: string, enabled = true) {
+  const query = useQuery({
+    queryKey: orderKeysQueryKey(orderId),
+    queryFn: ({ signal }) => ordersService.getKeysById(orderId, { signal }),
+    enabled: Boolean(orderId) && enabled,
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
   });
 
   return {

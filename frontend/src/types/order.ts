@@ -43,3 +43,12 @@ export interface OrderItemDetails {
   createdAt: string;
   updatedAt: string;
 }
+
+export interface OrderKey {
+  id: string;
+  orderItemId: string;
+  productOfferId: string;
+  key: string;
+  status: string;
+  createdAt: string;
+}

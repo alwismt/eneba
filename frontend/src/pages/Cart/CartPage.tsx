@@ -144,10 +144,6 @@ export default function CartPage() {
                         <strong className="cart-stock-status" role="status">
                           Availability unavailable
                         </strong>
-                      ) : item.availableQuantity !== undefined ? (
-                        <small className="cart-stock-available">
-                          {item.availableQuantity} available
-                        </small>
                       ) : (
                         <small>
                           <Icon name="lightning" size={17} /> Instant Delivery

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { CardElement, useElements, useStripe } from "@stripe/react-stripe-js";
+import { useNavigate } from "react-router";
 import type { OrderDetails } from "../../types/order";
 import { usePaymentInitiation } from "../../hooks/useCheckout";
 import { Icon } from "../common/Icon";
@@ -22,6 +23,7 @@ export default function StripeCheckoutLayout({
   onStopPolling,
   formatPrice,
 }: StripeCheckoutLayoutProps) {
+  const navigate = useNavigate();
   const stripe = useStripe();
   const elements = useElements();
   const paymentInitiation = usePaymentInitiation();
@@ -44,6 +46,7 @@ export default function StripeCheckoutLayout({
       setPaymentLocked(true);
       setPaymentMessage("Payment confirmed. Your order is paid.");
       onStopPolling();
+      navigate(`/order-confirmation?order_id=${encodeURIComponent(order.id)}`, { replace: true });
       return;
     }
 
@@ -54,7 +57,7 @@ export default function StripeCheckoutLayout({
       setPaymentError("The payment was declined. Check your card details and try again.");
       onStopPolling();
     }
-  }, [awaitingOrderStatus, isPaid, onStopPolling, paymentStatus]);
+  }, [awaitingOrderStatus, isPaid, navigate, onStopPolling, order.id, paymentStatus]);
 
   useEffect(() => {
     if (!awaitingOrderStatus) return;

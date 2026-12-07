@@ -3,9 +3,9 @@ import { API_ENDPOINTS, USE_MOCK_API, USE_MOCK_CART_API } from "../api/config";
 import { mockCart, mockOrder, resolveMock } from "../data/mockApi";
 import { mapBackendOrderDetails, mapOrder } from "../mappers/apiMappers";
 import type { ServiceOptions } from "../types/api";
-import type { BackendOrderDto, OrderDto } from "../types/apiContracts";
+import type { BackendOrderDto, BackendOrderKeyDto, OrderDto } from "../types/apiContracts";
 import type { Order } from "../types/order";
-import type { OrderDetails } from "../types/order";
+import type { OrderDetails, OrderKey } from "../types/order";
 
 export const ordersService = {
   async getDetailsById(orderId: string, options: ServiceOptions = {}): Promise<OrderDetails> {
@@ -45,6 +45,15 @@ export const ordersService = {
 
     const dto = await apiClient.get<BackendOrderDto>(API_ENDPOINTS.order(orderId), options);
     return mapBackendOrderDetails(dto);
+  },
+  async getKeysById(orderId: string, options: ServiceOptions = {}): Promise<OrderKey[]> {
+    if (USE_MOCK_CART_API) return [];
+
+    const keys = await apiClient.get<BackendOrderKeyDto[]>(
+      API_ENDPOINTS.orderKeys(orderId),
+      options,
+    );
+    return keys.map((key) => ({ ...key }));
   },
   async getById(orderId: string, options: ServiceOptions = {}): Promise<Order> {
     if (USE_MOCK_API) return resolveMock(mockOrder);

@@ -29,6 +29,7 @@ export const API_ENDPOINTS = {
   checkout: "/orders/checkout",
   orders: "/orders",
   order: (resourceId: string) => endpoint("/orders", resourceId),
+  orderKeys: (orderId: string) => `${endpoint("/orders", orderId)}/keys`,
   paymentByOrder: (orderId: string) => endpoint("/payments/order", orderId),
 } as const;
 

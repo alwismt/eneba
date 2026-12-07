@@ -1,29 +1,26 @@
-import type { Category } from "../../types/marketplace";
+import { Link } from "react-router";
+import { bestDealsNavigationItem, storeNavigationItems } from "../../constants/storeNavigation";
 import { Icon } from "../common/Icon";
 
-export function CategoryNavigation({
-  desktopCategories,
-  mobileCategories,
-}: {
-  desktopCategories: Category[];
-  mobileCategories: Category[];
-}) {
+const categoryNavigationItems = [...storeNavigationItems, bestDealsNavigationItem];
+
+export function CategoryNavigation() {
   return (
     <>
       <nav className="desktop-only category-nav" aria-label="Popular categories">
-        {desktopCategories.map((item) => (
-          <a href="#" key={item.label}>
+        {categoryNavigationItems.map((item) => (
+          <Link to={item.to} key={item.label}>
             <Icon name={item.icon} size={28} />
             <span>{item.label}</span>
-          </a>
+          </Link>
         ))}
       </nav>
       <nav className="mobile-only mobile-categories" aria-label="Popular categories">
-        {mobileCategories.map((item) => (
-          <a href="#" key={item.label}>
+        {categoryNavigationItems.map((item) => (
+          <Link to={item.to} key={item.label}>
             <Icon name={item.icon} size={39} />
             <span>{item.label}</span>
-          </a>
+          </Link>
         ))}
       </nav>
     </>

@@ -1196,6 +1196,7 @@ main:has(.product-page),
   .app-shell:has(.store-page) footer,
   .app-shell:has(.product-page) main,
   .app-shell:has(.product-page) footer,
+  .app-shell:has(.cart-page) footer,
   .app-shell:has(.checkout-page) footer {
     width: calc(100% - 70px);
   }

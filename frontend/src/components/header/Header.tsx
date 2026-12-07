@@ -7,6 +7,7 @@ import { useAuthStore } from "../../stores/authStore";
 import { useLogout } from "../../hooks/useAuthentication";
 import { useCartQuery } from "../../hooks/useCart";
 import { getErrorMessage } from "../../api/errors";
+import { storeNavigationItems } from "../../constants/storeNavigation";
 
 interface HeaderProps {
   menuOpen: boolean;
@@ -123,30 +124,11 @@ export function Header({ menuOpen, onOpenMenu }: HeaderProps) {
         <button onClick={onOpenMenu}>
           <Icon name="menu" size={21} /> Categories
         </button>
-        <Link to="/store">
-          <Icon name="windows" />
-          PC
-        </Link>
-        <Link to="/store">
-          <Icon name="playstation" />
-          PlayStation
-        </Link>
-        <Link to="/store">
-          <Icon name="xbox" />
-          Xbox
-        </Link>
-        <Link to="/store">
-          <Icon name="nintendo" />
-          Nintendo
-        </Link>
-        <Link to="/store">
-          <Icon name="gift" />
-          Gift Cards
-        </Link>
-        <Link to="/store">
-          <Icon name="layers" />
-          Subscriptions
-        </Link>
+        {storeNavigationItems.map((item) => (
+          <Link to={item.to} key={item.label}>
+            <Icon name={item.icon} /> {item.label}
+          </Link>
+        ))}
       </nav>
     </>
   );

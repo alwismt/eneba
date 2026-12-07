@@ -11,11 +11,10 @@ export interface ApiResource<T> {
 export function useApiResource<T>(
   load: (signal: AbortSignal) => Promise<T>,
   dependencies: readonly unknown[],
-  initialData?: T,
 ): ApiResource<T> {
-  const [data, setData] = useState<T | undefined>(initialData);
+  const [data, setData] = useState<T | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(initialData === undefined);
+  const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const loadRef = useRef(load);
   loadRef.current = load;
@@ -24,7 +23,7 @@ export function useApiResource<T>(
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(data === undefined);
+    setLoading(true);
     setError(null);
 
     loadRef.current(controller.signal).then(

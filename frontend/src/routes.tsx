@@ -27,6 +27,14 @@ export const router = createBrowserRouter([
     Component: StorePage,
   },
   {
+    path: "/store/platform/:platformSlug",
+    Component: StorePage,
+  },
+  {
+    path: "/store/type/:typeSlug",
+    Component: StorePage,
+  },
+  {
     path: "/store/:categorySlug",
     Component: StorePage,
   },

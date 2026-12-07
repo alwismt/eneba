@@ -96,18 +96,17 @@ This is the canonical project structure. Start with the task-relevant files belo
   - Page files implement login, registration, forgot/reset password, check-email, and email-verification states.
 - `src/layouts/MainLayout.tsx` - Standard page shell that composes Header, page content, Footer, and HamburgerMenu.
 - `src/layouts/MobileLayout.tsx` - Lightweight wrapper used for responsive composition.
-- `src/hooks/useApiResource.ts` - Shared asynchronous resource state with loading, error, retry, and optional initial mock data.
+- `src/hooks/useApiResource.ts` - Shared asynchronous resource state with loading, error, and retry.
 - `src/hooks/useApiAction.ts` - Shared state for API-backed form submissions and mutations.
-- `src/hooks/useHomeData.ts`, `useCatalog.ts`, `useSearch.ts`, `useCart.ts`, `useOrder.ts`, `useAuthentication.ts`, and `useCheckout.ts` - Domain hooks used by pages and components. Keep request orchestration in these hooks rather than in UI components.
+- `src/hooks/useCatalog.ts`, `useSearch.ts`, `useCart.ts`, `useOrder.ts`, `useAuthentication.ts`, and `useCheckout.ts` - Domain hooks used by pages and components. Keep request orchestration in these hooks rather than in UI components.
 - `src/hooks/useBodyScrollLock.ts` - Locks document scrolling while an overlay menu is open.
 
 ### Data, assets, types, utilities, and styles
 
-- `src/data/marketplace.ts` - Base static marketplace products, categories, benefits, and footer content.
-- `src/data/mockApi.ts` - Central mock API repository for home, catalog, product details, search, cart, checkout, user, and order data. Keep mock domain fixtures here instead of in pages.
+- `src/data/marketplace.ts` - Static benefit copy and footer content.
 - `src/types/api.ts` - Shared API response, error, pagination, and request option interfaces.
 - `src/types/apiContracts.ts` - Backend request and response DTOs. Do not use these transport types as component props or page models.
-- `src/types/auth.ts`, `cart.ts`, `catalog.ts`, `checkout.ts`, `home.ts`, `marketplace.ts`, and `order.ts` - Domain request, response, and data-model interfaces. Keep API/domain types separate from UI components.
+- `src/types/auth.ts`, `cart.ts`, `catalog.ts`, `checkout.ts`, `marketplace.ts`, and `order.ts` - Domain request, response, and data-model interfaces. Keep API/domain types separate from UI components.
 - `src/mappers/apiMappers.ts` - Converts backend DTOs to frontend models and frontend service inputs to request DTOs.
 - `src/utils/productRoutes.ts` - Converts product data/titles into product-detail URLs. Use `getProductPath` for product links.
 - `src/assets/images/` - Product artwork, hero/promotional images, category artwork, and retained visual references.
@@ -122,25 +121,24 @@ This is the canonical project structure. Start with the task-relevant files belo
 
 ## API architecture
 
-The frontend is prepared for REST integration but runs entirely against local mock data by default. The dependency direction is:
+The frontend uses backend REST services. The dependency direction is:
 
 ```text
-pages/components → domain hooks → domain services → mock repository or HTTP client
+pages/components → domain hooks → domain services → HTTP client
 ```
 
 ### API core
 
-- `src/api/config.ts` centralizes `API_BASE_URL`, mock-mode selection, endpoint placeholders, resource paths, and query serialization.
+- `src/api/config.ts` centralizes API and image base URLs, endpoint paths, and query serialization.
 - `src/api/client.ts` is the only direct `fetch` wrapper. It provides GET, QUERY, POST, PUT, PATCH, and DELETE helpers, JSON handling (including empty responses), authorization headers, cancellation, and normalized API errors.
 - `src/api/authToken.ts` owns browser authentication-token storage.
 - `src/api/errors.ts` defines `ApiError` and user-facing error normalization.
-- `src/api/README.md` documents the backend-switch procedure.
+- `src/api/README.md` documents the API configuration and request flow.
 
 ### Services
 
 `src/services/` contains one boundary per backend domain:
 
-- `home.service.ts`
 - `products.service.ts`
 - `categories.service.ts`
 - `search.service.ts`
@@ -152,21 +150,18 @@ pages/components → domain hooks → domain services → mock repository or HTT
 
 Pages and components must not call `fetch`, construct API URLs, or know backend wire formats. Add or change network behavior in the relevant service, then expose it through a domain hook when UI state is involved.
 
-Services accept optional `ServiceOptions` and must forward its `AbortSignal` to `apiClient`. Real API branches use DTOs from `src/types/apiContracts.ts` and map them to frontend models before returning. Mock and real branches must expose the same service return type.
+Services accept optional `ServiceOptions` and must forward its `AbortSignal` to `apiClient`. They use DTOs from `src/types/apiContracts.ts` and map them to frontend models before returning.
 
-### Mock and real modes
+### Backend configuration
 
-- Mock mode is the default and must continue to support the full preview without a backend.
-- `VITE_API_BASE_URL` configures the future backend base URL.
-- `VITE_USE_MOCK_API=false` opts into the dormant HTTP path after endpoint and response contracts are agreed.
-- Endpoint values in `src/api/config.ts` are placeholders, not live backend URLs.
-- When a real backend contract differs from frontend models, adapt responses inside services rather than leaking wire-format types into pages.
+- `VITE_API_BASE_URL` configures the backend base URL.
+- `VITE_IMAGE_BASE_URL` configures the CDN base URL for images.
+- When a backend contract differs from frontend models, adapt responses inside services rather than leaking wire-format types into pages.
 - Never put private secrets in `VITE_` variables because Vite embeds them in the browser bundle.
-- Preserve mock data when adding real integration so local development and fallback states remain available.
 
 ### Page data ownership
 
-- Home content comes from `useHomeData`.
+- Homepage product sections use `useProducts`; promotional images and marketing copy are static site content.
 - Store products, filters, sort, pagination, category queries, and search queries flow through `useProducts`.
 - Product details, seller offers, gallery, and related products come from `useProduct`.
 - Search suggestions and trending terms come from `useSearch`.

@@ -1,8 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { getErrorMessage } from "../api/errors";
 import { productOffersQueryKey, productQueryKey } from "../api/queryKeys";
-import { USE_BACKEND_STORE, USE_MOCK_API } from "../api/config";
-import { mockProductDetails, mockProductList } from "../data/mockApi";
 import { catalogsService } from "../services/catalogs.service";
 import { categoriesService } from "../services/categories.service";
 import { productsService } from "../services/products.service";
@@ -14,7 +12,6 @@ export function useProducts(request: ProductListRequest, enabled = true) {
     queryKey: ["store", "products", request],
     queryFn: ({ signal }) => productsService.list(request, { signal }),
     placeholderData: keepPreviousData,
-    initialData: !USE_BACKEND_STORE ? mockProductList : undefined,
     refetchOnWindowFocus: false,
     enabled,
   });
@@ -24,7 +21,6 @@ export function useProduct(slug: string, filters: ProductOfferFilters = {}) {
   const product = useQuery({
     queryKey: productQueryKey(slug),
     queryFn: ({ signal }) => productsService.getBySlug(slug, { signal }),
-    initialData: !USE_BACKEND_STORE && USE_MOCK_API ? mockProductDetails : undefined,
     enabled: Boolean(slug),
     refetchOnWindowFocus: false,
   });

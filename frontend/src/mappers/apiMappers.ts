@@ -1,4 +1,3 @@
-import type { IconName } from "../components/common/Icon";
 import type {
   BackendCategoryDto,
   BackendOrderDto,
@@ -11,9 +10,7 @@ import type {
   AddCartItemRequestDto,
   AuthStatusDto,
   BackendCartDto,
-  CategoryDto,
   CheckoutRequestDto,
-  HomeContentDto,
   LoginRequestDto,
   OrderDto,
   PasswordResetRequestDto,
@@ -45,8 +42,7 @@ import type {
   SearchResponse,
 } from "../types/catalog";
 import type { CheckoutRequest } from "../types/checkout";
-import type { HomeContent } from "../types/home";
-import type { Category, Product, ProductDetails } from "../types/marketplace";
+import type { Product, ProductDetails } from "../types/marketplace";
 import type { Order, OrderDetails } from "../types/order";
 import { IMAGE_BASE_URL } from "../api/config";
 
@@ -56,11 +52,6 @@ export const mapProductDetails = (dto: ProductDetailsDto): ProductDetails => ({
   ...dto,
   offers: dto.offers.map((offer) => ({ ...offer })),
   relatedProducts: dto.relatedProducts.map(mapProduct),
-});
-
-export const mapCategory = (dto: CategoryDto): Category => ({
-  ...dto,
-  icon: dto.icon as IconName,
 });
 
 export const mapProductListResponse = (dto: ProductListResponseDto): ProductListResponse => ({
@@ -259,18 +250,6 @@ export const mapSearchResponse = (dto: SearchResponseDto): SearchResponse => ({
 });
 
 export const mapSearchRequest = (request: SearchRequest): SearchQueryDto => ({ ...request });
-
-export const mapHomeContent = (dto: HomeContentDto): HomeContent => ({
-  banners: dto.banners.map((banner) => ({ ...banner })),
-  desktopCategories: dto.desktopCategories.map(mapCategory),
-  mobileCategories: dto.mobileCategories.map(mapCategory),
-  featuredProducts: dto.featuredProducts.map(mapProduct),
-  trendingProducts: dto.trendingProducts.map(mapProduct),
-  benefits: dto.benefits.map((benefit) => ({
-    ...benefit,
-    icon: benefit.icon as IconName,
-  })),
-});
 
 export const mapUserProfile = (dto: UserProfileDto): UserProfile => {
   const name = `${dto.firstName} ${dto.lastName}`.trim();

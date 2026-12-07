@@ -238,9 +238,6 @@ export default function CartPage() {
             >
               {checkout.loading ? "Creating order…" : "Proceed to Checkout"}
             </button>
-            <button className="cart-paypal" disabled={!cart.canCheckout}>
-              Pay with <strong>PayPal</strong>
-            </button>
             <div className="cart-security">
               <strong>
                 <Icon name="lock" size={17} /> Secure checkout

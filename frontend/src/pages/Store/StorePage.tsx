@@ -3,7 +3,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import AsyncState from "../../components/common/AsyncState";
 import { Icon } from "../../components/common/Icon";
-import { USE_BACKEND_STORE } from "../../api/config";
 import {
   useProducts,
   useStoreCategory,
@@ -43,17 +42,67 @@ const sortOptions: Record<string, { by: StoreSortBy; order: StoreSortOrder }> = 
   "best-deals": { by: "best_deals", order: "desc" },
 };
 
+const platformNavigation = {
+  ps5: { value: "PS5", label: "PlayStation 5 Games & Deals", aliases: ["playstation5"] },
+  steam: { value: "Steam", label: "Steam Games & Deals", aliases: [] },
+  windows: { value: "Windows", label: "Windows Games & Deals", aliases: [] },
+  xbox: { value: "Xbox", label: "Xbox Games & Deals", aliases: [] },
+} as const;
+
+const productTypeNavigation = {
+  games: "game",
+  "gift-cards": "gift_card",
+  subscriptions: "subscription",
+} as const;
+
+const generalStoreHeading = "Games, Gift Cards, Top-Ups & More | Best Deals";
+
+function normalizePlatformSlug(value: string) {
+  return value.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function platformValueForSlug(slug?: string, options: StoreCatalogOption[] = []) {
+  if (!slug || !(slug in platformNavigation)) return "";
+  const platform = platformNavigation[slug as keyof typeof platformNavigation];
+  const names = [slug, platform.value, ...platform.aliases].map(normalizePlatformSlug);
+  const match = options.find((option) =>
+    [option.id, option.value, option.label].some((value) =>
+      names.includes(normalizePlatformSlug(value)),
+    ),
+  );
+  return match?.value ?? platform.value;
+}
+
+function platformSlugForValue(value: string) {
+  return Object.entries(platformNavigation).find(([, platform]) => {
+    const names = [platform.value, ...platform.aliases].map(normalizePlatformSlug);
+    return names.includes(normalizePlatformSlug(value));
+  })?.[0];
+}
+
+function productTypeSlugForValue(value: string) {
+  return Object.entries(productTypeNavigation).find(
+    ([, productType]) => productType === value,
+  )?.[0];
+}
+
 export default function StorePage() {
   const navigate = useNavigate();
-  const { categorySlug } = useParams();
+  const { categorySlug, platformSlug, typeSlug } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const searchQuery = searchParams.get("q")?.trim() ?? "";
+  const routePlatform = platformValueForSlug(platformSlug);
+  const routeProductType = typeSlug
+    ? productTypeNavigation[typeSlug as keyof typeof productTypeNavigation]
+    : undefined;
   const [menuOpen, setMenuOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [filters, setFilters] = useState<StoreFilterState>(() => ({
-    platform: searchParams.get("platform") ?? "",
+    platform: routePlatform || searchParams.get("platform") || "",
     region: searchParams.get("region") ?? "",
-    productTypes: searchParams.getAll("type"),
+    productTypes: Array.from(
+      new Set([...searchParams.getAll("type"), routeProductType].filter(Boolean)),
+    ) as string[],
     minPrice: searchParams.get("min_price") ?? "",
     maxPrice: searchParams.get("max_price") ?? "",
   }));
@@ -73,20 +122,97 @@ export default function StorePage() {
       if (Array.isArray(value)) value.forEach((item) => next.append(key, item));
       else if (value) next.set(key, value);
     });
-    setSearchParams(next, { replace: true });
+    setSearchParams(next);
+  };
+
+  const navigateWithFilters = (
+    nextFilters: StoreFilterState,
+    preferredGroup?: "platform" | "productTypes",
+  ) => {
+    let targetPlatformSlug = platformSlug;
+    let targetTypeSlug = typeSlug;
+
+    if (
+      targetPlatformSlug &&
+      nextFilters.platform !== platformValueForSlug(targetPlatformSlug, platforms.data)
+    ) {
+      targetPlatformSlug = undefined;
+    }
+    if (
+      targetTypeSlug &&
+      !nextFilters.productTypes.includes(
+        productTypeNavigation[targetTypeSlug as keyof typeof productTypeNavigation],
+      )
+    ) {
+      targetTypeSlug = undefined;
+    }
+    if (
+      !targetPlatformSlug &&
+      !targetTypeSlug &&
+      preferredGroup === "platform" &&
+      nextFilters.platform
+    ) {
+      targetPlatformSlug = platformSlugForValue(nextFilters.platform);
+    }
+    if (!targetPlatformSlug && !targetTypeSlug && preferredGroup === "productTypes") {
+      const selectedType = [...nextFilters.productTypes]
+        .reverse()
+        .map(productTypeSlugForValue)
+        .find((slug) => slug !== undefined);
+      targetTypeSlug = selectedType;
+    }
+    if (!targetPlatformSlug && !targetTypeSlug && nextFilters.platform) {
+      targetPlatformSlug = platformSlugForValue(nextFilters.platform);
+    }
+    if (!targetPlatformSlug && !targetTypeSlug && nextFilters.productTypes.length) {
+      targetTypeSlug = [...nextFilters.productTypes]
+        .reverse()
+        .map(productTypeSlugForValue)
+        .find((slug) => slug !== undefined);
+    }
+
+    const path = targetPlatformSlug
+      ? `/store/platform/${targetPlatformSlug}`
+      : targetTypeSlug
+        ? `/store/type/${targetTypeSlug}`
+        : categorySlug
+          ? `/store/${categorySlug}`
+          : "/store";
+    const params = new URLSearchParams(searchParams);
+    ["platform", "type", "region", "min_price", "max_price", "page"].forEach((key) =>
+      params.delete(key),
+    );
+    const pathPlatformValue = platformValueForSlug(targetPlatformSlug, platforms.data);
+    if (nextFilters.platform && nextFilters.platform !== pathPlatformValue) {
+      params.set("platform", nextFilters.platform);
+    }
+    const pathProductType = targetTypeSlug
+      ? productTypeNavigation[targetTypeSlug as keyof typeof productTypeNavigation]
+      : undefined;
+    nextFilters.productTypes
+      .filter((productType) => productType !== pathProductType)
+      .forEach((productType) => params.append("type", productType));
+    if (nextFilters.region) params.set("region", nextFilters.region);
+    if (nextFilters.minPrice) params.set("min_price", nextFilters.minPrice);
+    if (nextFilters.maxPrice) params.set("max_price", nextFilters.maxPrice);
+
+    const query = params.toString();
+    navigate(query ? `${path}?${query}` : path);
   };
 
   useEffect(() => {
     setFilters({
-      platform: searchParams.get("platform") ?? "",
+      platform: routePlatform || searchParams.get("platform") || "",
       region: searchParams.get("region") ?? "",
-      productTypes: searchParams.getAll("type"),
+      productTypes: Array.from(
+        new Set([...searchParams.getAll("type"), routeProductType].filter(Boolean)),
+      ) as string[],
       minPrice: searchParams.get("min_price") ?? "",
       maxPrice: searchParams.get("max_price") ?? "",
     });
     setSort(searchParams.get("sort") ?? "newest");
     setPage(Number(searchParams.get("page")) || 1);
-  }, [searchParams]);
+  }, [routePlatform, routeProductType, searchParams]);
 
   const regionCode = regions.data?.find(
     (region) => region.value === filters.region || region.label === filters.region,
@@ -121,20 +247,27 @@ export default function StorePage() {
     const regionOptions = regions.data;
 
     setFilters((current) => {
-      const platform = platformOptions.find(
-        (option) => option.value === current.platform || option.label === current.platform,
-      );
+      const platform =
+        platformOptions.find(
+          (option) => option.value === current.platform || option.label === current.platform,
+        ) ??
+        platformOptions.find(
+          (option) => option.value === platformValueForSlug(platformSlug, platformOptions),
+        );
       const region = regionOptions.find(
         (option) => option.value === current.region || option.label === current.region,
       );
 
       return {
         ...current,
-        platform: current.platform && platform ? platform.value : "",
+        platform: current.platform
+          ? (platform?.value ??
+            (platformSlug ? platformValueForSlug(platformSlug, platformOptions) : ""))
+          : "",
         region: current.region && region ? region.value : "",
       };
     });
-  }, [platforms.data, regions.data]);
+  }, [platforms.data, regions.data, platformSlug]);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(max-width: 900px)");
@@ -146,16 +279,15 @@ export default function StorePage() {
 
   const displayedProducts = useMemo(() => {
     const platformOptions = platforms.data ?? [];
-    const pageItems =
-      isMobile && USE_BACKEND_STORE
-        ? Array.from({ length: page }, (_, index) => {
-            const pageRequest = { ...productRequest, page: index + 1 };
-            return (
-              queryClient.getQueryData<ProductListResponse>(["store", "products", pageRequest])
-                ?.items ?? []
-            );
-          }).flat()
-        : (products.data?.items ?? []);
+    const pageItems = isMobile
+      ? Array.from({ length: page }, (_, index) => {
+          const pageRequest = { ...productRequest, page: index + 1 };
+          return (
+            queryClient.getQueryData<ProductListResponse>(["store", "products", pageRequest])
+              ?.items ?? []
+          );
+        }).flat()
+      : (products.data?.items ?? []);
 
     return pageItems.map((product) => {
       if (!product.platformId) return product;
@@ -209,27 +341,22 @@ export default function StorePage() {
           }
         : { ...filters, [group]: filters[group] === value ? "" : value };
     setFilters(nextFilters);
-    updateUrl({
-      platform: nextFilters.platform || undefined,
-      region: nextFilters.region || undefined,
-      type: nextFilters.productTypes,
-      min_price: nextFilters.minPrice || undefined,
-      max_price: nextFilters.maxPrice || undefined,
-      page: undefined,
-    });
+    navigateWithFilters(nextFilters, group === "platform" ? "platform" : "productTypes");
   };
 
   const clearFilters = () => {
     setPage(1);
     setFilters(initialFilters);
-    updateUrl({
-      platform: undefined,
-      region: undefined,
-      type: undefined,
-      min_price: undefined,
-      max_price: undefined,
-      page: undefined,
-    });
+    const clearBestDealsSort = sort === "best-deals";
+    if (clearBestDealsSort) setSort("newest");
+    const path = categorySlug ? `/store/${categorySlug}` : "/store";
+    const params = new URLSearchParams(searchParams);
+    ["platform", "type", "region", "min_price", "max_price", "page"].forEach((key) =>
+      params.delete(key),
+    );
+    if (clearBestDealsSort) params.delete("sort");
+    const query = params.toString();
+    navigate(query ? `${path}?${query}` : path);
   };
 
   const changePrice = (key: "minPrice" | "maxPrice", value: string) => {
@@ -246,16 +373,26 @@ export default function StorePage() {
   const removeChip = (key: keyof StoreFilterState, value: string) => {
     if (key === "productTypes") {
       setPage(1);
-      setFilters((current) => ({
-        ...current,
-        productTypes: current.productTypes.filter((item) => item !== value),
-      }));
-      updateUrl({ type: filters.productTypes.filter((item) => item !== value), page: undefined });
+      const nextFilters = {
+        ...filters,
+        productTypes: filters.productTypes.filter((item) => item !== value),
+      };
+      setFilters(nextFilters);
+      navigateWithFilters(nextFilters, "productTypes");
       return;
     }
-    setPage(1);
-    setFilters((current) => ({ ...current, [key]: "" }));
-    updateUrl({ [key === "platform" ? "platform" : "region"]: undefined, page: undefined });
+    if (key === "platform") {
+      const nextFilters = { ...filters, platform: "" };
+      setPage(1);
+      setFilters(nextFilters);
+      navigateWithFilters(nextFilters, "platform");
+      return;
+    }
+    if (key === "region") {
+      setPage(1);
+      setFilters((current) => ({ ...current, region: "" }));
+      updateUrl({ region: undefined, page: undefined });
+    }
   };
 
   const updateSort = (value: string) => {
@@ -278,6 +415,26 @@ export default function StorePage() {
   };
 
   const totalPages = products.data?.totalPages ?? 0;
+  const activePlatformSlug = platformSlugForValue(filters.platform);
+  const platformHeading = activePlatformSlug
+    ? platformNavigation[activePlatformSlug as keyof typeof platformNavigation].label
+    : undefined;
+  const productTypeHeading = filters.productTypes.includes("gift_card")
+    ? "Gift Cards & Deals"
+    : filters.productTypes.includes("subscription")
+      ? "Subscriptions & Deals"
+      : generalStoreHeading;
+  const sortHeading =
+    sort === "best-deals"
+      ? "Best Deals"
+      : searchParams.get("sort") === "newest" && !filters.productTypes.length
+        ? "New Releases"
+        : productTypeHeading;
+  const storeHeading = searchQuery
+    ? `Search results for “${searchQuery}”`
+    : categorySlug && !platformSlug && !typeSlug
+      ? (category.data?.name ?? generalStoreHeading)
+      : (platformHeading ?? sortHeading);
   const hasPrevious = products.data?.hasPrevious ?? page > 1;
   const hasNext = products.data?.hasNext ?? page < totalPages;
   const visiblePages = useMemo(() => {
@@ -295,11 +452,7 @@ export default function StorePage() {
     >
       <div className="store-page">
         <div className="store-intro">
-          <h1>
-            {searchQuery
-              ? `Search results for “${searchQuery}”`
-              : (category.data?.name ?? "Games, Gift Cards, Top-Ups & More | Best Deals")}
-          </h1>
+          <h1>{storeHeading}</h1>
         </div>
         {cart.actionError && <AsyncState type="error" message={cart.actionError} />}
         {cart.successMessage && <p role="status">{cart.successMessage}</p>}

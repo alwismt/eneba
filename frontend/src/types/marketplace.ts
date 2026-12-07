@@ -46,13 +46,6 @@ export interface ProductRegion {
   code: string;
 }
 
-export interface Category {
-  id?: string;
-  slug?: string;
-  label: string;
-  icon: IconName;
-}
-
 export interface Benefit {
   title: string;
   description: string;

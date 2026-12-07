@@ -1,15 +1,11 @@
 import { apiClient } from "../api/client";
-import { API_ENDPOINTS, USE_MOCK_CART_API } from "../api/config";
+import { API_ENDPOINTS } from "../api/config";
 import type { ServiceOptions } from "../types/api";
 import type { PaymentInitiationDto } from "../types/apiContracts";
 import type { PaymentInitiationResult } from "../types/payment";
 
 export const paymentService = {
   async initiate(orderId: string, options: ServiceOptions = {}): Promise<PaymentInitiationResult> {
-    if (USE_MOCK_CART_API) {
-      throw new Error("Card payments require a configured backend connection.");
-    }
-
     const dto = await apiClient.post<PaymentInitiationDto>(
       API_ENDPOINTS.paymentByOrder(orderId),
       undefined,

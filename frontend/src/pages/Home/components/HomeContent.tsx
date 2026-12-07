@@ -1,14 +1,38 @@
-import giftBanner from "../../../assets/images/gift-banner.jpg";
 import AsyncState from "../../../components/common/AsyncState";
 import { CategoryNavigation } from "../../../components/navigation/CategoryNavigation";
 import { ProductSection } from "../../../components/product/ProductSection";
 import { Benefits } from "../../../components/sections/Benefits";
 import { HeroBanner } from "../../../components/sections/HeroBanner";
 import { PopularGiftCards } from "../../../components/sections/PopularGiftCards";
-import { useHomeData } from "../../../hooks/useHomeData";
 import { useProducts } from "../../../hooks/useCatalog";
 import { MobileLayout } from "../../../layouts/MobileLayout";
+import { IMAGE_BASE_URL } from "../../../api/config";
+import { benefits } from "../../../data/marketplace";
+import type { Banner } from "../../../types/marketplace";
 import type { Product } from "../../../types/marketplace";
+
+const bannerImage = (filename: string) =>
+  `${IMAGE_BASE_URL.replace(/\/+$/, "")}/banner/${filename}`;
+
+const homeBanners: Banner[] = [
+  {
+    id: "featured",
+    desktopImage: bannerImage("here-desktop.webp"),
+    alt: "Featured marketplace promotion",
+  },
+  {
+    id: "promo-1",
+    desktopImage: bannerImage("promo-1.webp"),
+    alt: "Featured promotion",
+  },
+  {
+    id: "promo-2",
+    desktopImage: bannerImage("promo-2.webp"),
+    alt: "Featured promotion",
+  },
+];
+
+const giftBannerImage = bannerImage("gifet-banner.webp");
 
 interface HomeContentProps {
   onAdd: (product: Product) => Promise<boolean>;
@@ -18,24 +42,21 @@ interface HomeContentProps {
 }
 
 export function HomeContent({ onAdd, onWish, isAdding, isCheckingSession }: HomeContentProps) {
-  const { data, error, loading, retry } = useHomeData();
   const bestDeals = useProducts({
     page: 1,
     pageSize: 15,
     sort: { by: "best_deals", order: "desc" },
   });
-
-  if (loading && !data) return <AsyncState type="loading" />;
-  if (error && !data) return <AsyncState type="error" message={error} onRetry={retry} />;
-  if (!data) return <AsyncState type="empty" />;
+  const newReleases = useProducts({
+    page: 1,
+    pageSize: 15,
+    sort: { by: "created_at", order: "desc" },
+  });
 
   return (
     <>
-      <HeroBanner banners={data.banners} />
-      <CategoryNavigation
-        desktopCategories={data.desktopCategories}
-        mobileCategories={data.mobileCategories}
-      />
+      <HeroBanner banners={homeBanners} />
+      <CategoryNavigation />
       <MobileLayout>
         <PopularGiftCards />
       </MobileLayout>
@@ -63,19 +84,33 @@ export function HomeContent({ onAdd, onWish, isAdding, isCheckingSession }: Home
         isCheckingSession={isCheckingSession}
       />
       <div className="desktop-only gift-banner">
-        <img src={giftBanner} alt="Gift cards for your favorite platforms" />
+        <img src={giftBannerImage} alt="Gift cards for your favorite platforms" />
       </div>
       <ProductSection
         kind="trending"
-        title="Trending games"
-        products={data.trendingProducts}
+        title="New Releases"
+        products={(newReleases.data?.items ?? []).slice(0, 6)}
+        status={
+          newReleases.isPending ? (
+            <AsyncState type="loading" />
+          ) : newReleases.error && !newReleases.data ? (
+            <AsyncState
+              type="error"
+              message="We couldn’t load new releases."
+              onRetry={() => void newReleases.refetch()}
+            />
+          ) : !newReleases.data?.items.length ? (
+            <AsyncState type="empty" message="No new releases are available right now." />
+          ) : undefined
+        }
         linkText="See more"
+        linkTo="/store?sort=newest"
         onAdd={onAdd}
         onWish={onWish}
         isAdding={isAdding}
         isCheckingSession={isCheckingSession}
       />
-      <Benefits benefits={data.benefits} />
+      <Benefits benefits={benefits} />
     </>
   );
 }

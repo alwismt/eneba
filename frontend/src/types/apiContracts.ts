@@ -35,26 +35,6 @@ export interface ProductDetailsDto extends ProductDto {
   relatedProducts: ProductDto[];
 }
 
-export interface CategoryDto {
-  id?: string;
-  slug?: string;
-  label: string;
-  icon: string;
-}
-
-export interface BenefitDto {
-  title: string;
-  description: string;
-  icon: string;
-}
-
-export interface BannerDto {
-  id: string;
-  desktopImage: string;
-  mobileImage?: string;
-  alt: string;
-}
-
 export interface ProductListResponseDto {
   items: ProductDto[];
   page: number;
@@ -171,15 +151,6 @@ export interface SearchResponseDto {
 export interface SearchQueryDto {
   query: string;
   limit?: number;
-}
-
-export interface HomeContentDto {
-  banners: BannerDto[];
-  desktopCategories: CategoryDto[];
-  mobileCategories: CategoryDto[];
-  featuredProducts: ProductDto[];
-  trendingProducts: ProductDto[];
-  benefits: BenefitDto[];
 }
 
 export interface UserProfileDto {

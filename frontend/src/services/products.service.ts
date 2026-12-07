@@ -1,11 +1,5 @@
 import { apiClient } from "../api/client";
-import { API_ENDPOINTS, USE_BACKEND_STORE, USE_MOCK_API, withQuery } from "../api/config";
-import {
-  mockProductDetails,
-  mockProductList,
-  mockSearchProducts,
-  resolveMock,
-} from "../data/mockApi";
+import { API_ENDPOINTS, withQuery } from "../api/config";
 import {
   mapBackendProductListRequest,
   mapBackendProductListResponse,
@@ -32,35 +26,6 @@ export const productsService = {
     request: ProductListRequest = {},
     options: ServiceOptions = {},
   ): Promise<ProductListResponse> {
-    if (!USE_BACKEND_STORE) {
-      if (!request.query?.trim()) return resolveMock(mockProductList);
-
-      const query = request.query.trim().toLowerCase();
-      const matches = mockSearchProducts.filter((product) => {
-        const matchesQuery = product.title.toLowerCase().includes(query);
-        const matchesType =
-          !request.filters?.productTypes?.length ||
-          request.filters.productTypes.includes(product.productType ?? "");
-        const matchesPlatform =
-          !request.filters?.platform || product.platform === request.filters.platform;
-        const matchesRegion = !request.filters?.region || product.region === request.filters.region;
-        return matchesQuery && matchesType && matchesPlatform && matchesRegion;
-      });
-      const page = request.page ?? 1;
-      const pageSize = request.pageSize ?? 15;
-      const start = (page - 1) * pageSize;
-
-      return {
-        items: matches.slice(start, start + pageSize),
-        page,
-        pageSize,
-        totalItems: matches.length,
-        totalPages: Math.ceil(matches.length / pageSize),
-        hasNext: start + pageSize < matches.length,
-        hasPrevious: page > 1,
-      };
-    }
-
     if (request.query?.trim()) {
       const dto = await apiClient.query<BackendProductListResponseDto>(
         API_ENDPOINTS.search,
@@ -87,14 +52,10 @@ export const productsService = {
     return mapBackendProductListResponse(dto);
   },
   async getBySlug(slug: string, options: ServiceOptions = {}): Promise<ProductDetails> {
-    if (!USE_BACKEND_STORE && USE_MOCK_API) return resolveMock(mockProductDetails);
-
     const product = await apiClient.get<BackendProductDto>(API_ENDPOINTS.product(slug), options);
     return mapBackendProductDetails(product);
   },
   async getById(productId: string, options: ServiceOptions = {}): Promise<ProductDetails> {
-    if (!USE_BACKEND_STORE && USE_MOCK_API) return resolveMock(mockProductDetails);
-
     const product = await apiClient.get<BackendProductDto>(
       API_ENDPOINTS.productById(productId),
       options,
@@ -106,15 +67,6 @@ export const productsService = {
     filters: ProductOfferFilters = {},
     options: ServiceOptions = {},
   ): Promise<SellerOffer[]> {
-    if (!USE_BACKEND_STORE && USE_MOCK_API) {
-      const { offers } = await resolveMock(mockProductDetails);
-      return offers.filter(
-        (offer) =>
-          (!filters.platform || offer.platform === filters.platform) &&
-          (!filters.region || offer.region === filters.region),
-      );
-    }
-
     const path = withQuery(API_ENDPOINTS.productOffers(slug), {
       platform: filters.platform || undefined,
       region: filters.region || undefined,

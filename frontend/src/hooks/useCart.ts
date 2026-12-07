@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router";
 import { ApiError, getErrorMessage } from "../api/errors";
-import { USE_MOCK_CART_API } from "../api/config";
 import { authSessionQueryKey, cartQueryKey } from "../api/queryKeys";
 import { useAuthenticationSession } from "./useAuthentication";
 import { cartService } from "../services/cart.service";
@@ -46,8 +45,7 @@ export function useCartActions() {
   }, [queryClient]);
 
   const addMutation = useMutation({
-    mutationFn: ({ request, product }: { request: AddCartItemRequest; product: Product }) =>
-      cartService.addItem(request, toCartItem(product, request.offerId)),
+    mutationFn: (request: AddCartItemRequest) => cartService.addItem(request),
     onSuccess: async () => {
       setActionError(null);
       setSuccessMessage("Added to your cart.");
@@ -134,18 +132,13 @@ export function useCartActions() {
           return false;
         }
 
-        const offerId =
-          product.offerId ||
-          (USE_MOCK_CART_API ? (product.id ?? product.slug ?? product.title) : undefined);
+        const offerId = product.offerId;
         if (!offerId) {
           setActionError("This item has no available offer to add to your cart.");
           return false;
         }
 
-        await addMutation.mutateAsync({
-          request: { offerId, quantity: 1 },
-          product,
-        });
+        await addMutation.mutateAsync({ offerId, quantity: 1 });
         return true;
       } catch {
         return false;
@@ -345,33 +338,6 @@ function useUnauthorizedCartResponse() {
     },
     [clearAuthentication, location, navigate, queryClient],
   );
-}
-
-function toCartItem(
-  product: Product,
-  offerId: string,
-): Omit<CartItem, "id" | "quantity" | "selected"> {
-  const parsedPrice = product.priceValue ?? Number(product.price?.replace(/[^\d.-]/g, ""));
-  const price = Number.isFinite(parsedPrice) ? parsedPrice : 0;
-  const availableQuantity = product.qnt ?? (USE_MOCK_CART_API ? 99 : undefined);
-  return {
-    offerId,
-    currency: product.currency ?? "EUR",
-    platform: product.platform,
-    region: product.region,
-    title: product.title,
-    image: product.image,
-    discount: product.discount ?? "",
-    price,
-    oldPrice: price,
-    availableQuantity,
-    availabilityStatus:
-      availableQuantity === undefined
-        ? "unknown"
-        : availableQuantity > 0
-          ? "available"
-          : "out_of_stock",
-  };
 }
 
 function isCartItemSelectable(item: CartItem) {

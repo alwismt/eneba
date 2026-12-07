@@ -1,17 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { getErrorMessage } from "../api/errors";
-import { USE_MOCK_API } from "../api/config";
 import { orderKeysQueryKey, orderQueryKey } from "../api/queryKeys";
-import { mockOrder } from "../data/mockApi";
 import { ordersService } from "../services/orders.service";
 import { useApiResource } from "./useApiResource";
 
 export function useOrder(orderId: string) {
-  return useApiResource(
-    (signal) => ordersService.getById(orderId, { signal }),
-    [orderId],
-    USE_MOCK_API ? mockOrder : undefined,
-  );
+  return useApiResource((signal) => ordersService.getById(orderId, { signal }), [orderId]);
 }
 
 export function useOrderDetails(orderId: string, pollForPayment = false) {

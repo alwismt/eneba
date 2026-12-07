@@ -276,6 +276,17 @@ export interface BackendOrderDto {
   items: BackendOrderItemDto[];
 }
 
+export interface PaymentInitiationDto {
+  id: string;
+  orderId: string;
+  provider: string;
+  providerPaymentId?: string | null;
+  amount: number | string;
+  currency: string;
+  status: string;
+  client_secret: string;
+}
+
 export interface DigitalItemDto {
   id: string;
   title: string;

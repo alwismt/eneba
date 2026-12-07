@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
+import { Elements } from "@stripe/react-stripe-js";
+import { loadStripe } from "@stripe/stripe-js";
 import { Link, useSearchParams } from "react-router";
 import { productQueryKey } from "../../api/queryKeys";
 import AsyncState from "../../components/common/AsyncState";
@@ -7,6 +9,10 @@ import { Icon, type IconName } from "../../components/common/Icon";
 import { useOrderDetails } from "../../hooks/useOrder";
 import { MainLayout } from "../../layouts/MainLayout";
 import { productsService } from "../../services/products.service";
+import StripeCheckoutLayout from "../../components/checkout/StripeCheckoutLayout";
+
+const stripePublishableKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY?.trim() ?? "";
+const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null;
 
 const checkoutBenefits: Array<{ icon: IconName; title: string; description: string }> = [
   { icon: "lightning", title: "Instant delivery", description: "Get your products right away" },
@@ -18,10 +24,12 @@ const checkoutBenefits: Array<{ icon: IconName; title: string; description: stri
 export default function CheckoutPage() {
   const [searchParams] = useSearchParams();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [pollForPayment, setPollForPayment] = useState(false);
   const orderId = searchParams.get("order_id") ?? "";
-  const orderState = useOrderDetails(orderId);
+  const orderState = useOrderDetails(orderId, pollForPayment);
   const order = orderState.data;
-  const itemCount = order?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0;
+  const startPaymentStatusPolling = useCallback(() => setPollForPayment(true), []);
+  const stopPaymentStatusPolling = useCallback(() => setPollForPayment(false), []);
   const productImageQueries = useQueries({
     queries: (order?.items ?? []).map((item) => ({
       queryKey: productQueryKey(`id:${item.productId}`),
@@ -100,129 +108,16 @@ export default function CheckoutPage() {
           </ol>
         </div>
 
-        <div className="checkout-layout">
-          <div className="checkout-details">
-            <section className="checkout-payment">
-              <header>
-                <Icon name="ecard" size={31} />
-                <div>
-                  <h2>Payment method</h2>
-                  <p>Pay securely with your credit or debit card.</p>
-                </div>
-              </header>
-              <div className="payment-card-form" aria-label="Credit or debit card details">
-                <div className="payment-card-heading">
-                  <span>
-                    <i /> Credit / Debit Card
-                  </span>
-                  <CardBrands />
-                </div>
-                <label className="payment-field payment-card-number">
-                  <span>Card number</span>
-                  <div>
-                    <Icon name="ecard" size={20} />
-                    <input
-                      aria-label="Card number"
-                      inputMode="numeric"
-                      placeholder="1234 5678 9012 3456"
-                      readOnly
-                    />
-                    <b>VISA</b>
-                  </div>
-                </label>
-                <div className="payment-field-row">
-                  <label className="payment-field">
-                    <span>Expiry date</span>
-                    <div>
-                      <Icon name="calendar" size={18} />
-                      <input aria-label="Expiry date" placeholder="MM / YY" readOnly />
-                    </div>
-                  </label>
-                  <label className="payment-field">
-                    <span>
-                      CVC <Icon name="info" size={14} />
-                    </span>
-                    <div>
-                      <Icon name="lock" size={18} />
-                      <input aria-label="CVC" inputMode="numeric" placeholder="CVC" readOnly />
-                    </div>
-                  </label>
-                </div>
-                <label className="payment-field">
-                  <span>Cardholder name</span>
-                  <div>
-                    <Icon name="user" size={18} />
-                    <input aria-label="Cardholder name" placeholder="Name on card" readOnly />
-                  </div>
-                </label>
-              </div>
-            </section>
-          </div>
-
-          <aside className="checkout-order">
-            <div className="checkout-order-heading">
-              <h2>
-                Your order <span>({itemCount})</span>
-              </h2>
-            </div>
-            <div className="checkout-order-items">
-              {order.items.map((item, index) => (
-                <article key={item.id}>
-                  <span className="checkout-order-art" aria-hidden="true">
-                    <CheckoutProductImage
-                      image={productImageQueries[index]?.data?.image}
-                      productName={item.productName}
-                    />
-                  </span>
-                  <div className="checkout-order-copy">
-                    <h3>{item.productName}</h3>
-                    <p>
-                      <Icon name="monitor" size={14} /> {item.platformName} <i />{" "}
-                      <Icon name="globe" size={12} /> {item.regionName}
-                    </p>
-                  </div>
-                  <b className="checkout-order-quantity">×{item.quantity}</b>
-                  <div className="checkout-order-price">
-                    <strong>{formatPrice(item.totalPrice)}</strong>
-                    <small>{formatPrice(item.unitPrice)} each</small>
-                  </div>
-                </article>
-              ))}
-            </div>
-            <div className="checkout-totals">
-              <dl>
-                <div>
-                  <dt>Subtotal</dt>
-                  <dd>{formatPrice(order.subtotal)}</dd>
-                </div>
-                <div>
-                  <dt>Discount</dt>
-                  <dd>−{formatPrice(order.discount)}</dd>
-                </div>
-                <div>
-                  <dt>Total</dt>
-                  <dd>{formatPrice(order.total)}</dd>
-                </div>
-              </dl>
-              <button
-                className="checkout-pay"
-                type="button"
-                disabled
-                aria-describedby="checkout-payment-note"
-              >
-                <Icon name="lock" size={20} /> Pay {formatPrice(order.total)}
-              </button>
-              <div className="checkout-security">
-                <strong>
-                  <Icon name="lock" size={16} /> Secure checkout
-                </strong>
-                <p id="checkout-payment-note">
-                  Payment processing is not available for this order yet.
-                </p>
-              </div>
-            </div>
-          </aside>
-        </div>
+        <Elements stripe={stripePromise}>
+          <StripeCheckoutLayout
+            order={order}
+            productImages={productImageQueries.map((query) => query.data?.image)}
+            stripeConfigured={Boolean(stripePublishableKey)}
+            onStartPolling={startPaymentStatusPolling}
+            onStopPolling={stopPaymentStatusPolling}
+            formatPrice={formatPrice}
+          />
+        </Elements>
 
         <section className="checkout-benefits" aria-label="Checkout benefits">
           {checkoutBenefits.map((benefit) => (
@@ -238,25 +133,4 @@ export default function CheckoutPage() {
       </div>
     </MainLayout>
   );
-}
-
-function CardBrands() {
-  return (
-    <span className="card-brands" aria-label="Visa, Mastercard and American Express accepted">
-      <b>VISA</b>
-      <i className="mastercard">
-        <em />
-        <em />
-      </i>
-      <b>AMEX</b>
-    </span>
-  );
-}
-
-function CheckoutProductImage({ image, productName }: { image?: string; productName: string }) {
-  const [failed, setFailed] = useState(false);
-
-  if (!image || failed) return <Icon name="games" size={23} />;
-
-  return <img src={image} alt={productName} onError={() => setFailed(true)} />;
 }

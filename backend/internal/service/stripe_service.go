@@ -30,6 +30,7 @@ type stripeService struct {
 	client          paymentintent.Client
 	paymentRepo     repo.PaymentRepo
 	transactionRepo repo.TransactionRepo
+	orderRepo       repo.OrdersRepo
 }
 
 func NewStripeService(apiKey string, paymentRepo repo.PaymentRepo, transactionRepo repo.TransactionRepo) StripeService {
@@ -104,9 +105,11 @@ func (s *stripeService) HandleWebhook(ctx context.Context, payload []byte, signa
 	if err != nil {
 		return false, err
 	}
+
 	if event.Type == "" || event.ID == "" {
 		return false, ErrInvalidStripeWebhookEvent
 	}
+
 	paymentStatus := stripePaymentStatus(event.Type)
 	if paymentStatus == "" {
 		return false, nil
@@ -126,6 +129,7 @@ func (s *stripeService) HandleWebhook(ctx context.Context, payload []byte, signa
 	if err != nil {
 		return false, logger.Errorf(ctx, err, "failed to record Stripe webhook event %s", event.ID)
 	}
+
 	if !inserted {
 		return false, nil
 	}

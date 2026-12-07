@@ -14,13 +14,21 @@ export function useOrder(orderId: string) {
   );
 }
 
-export function useOrderDetails(orderId: string) {
+export function useOrderDetails(orderId: string, pollForPayment = false) {
   const query = useQuery({
     queryKey: orderQueryKey(orderId),
     queryFn: ({ signal }) => ordersService.getDetailsById(orderId, { signal }),
     enabled: Boolean(orderId),
     staleTime: 30_000,
     refetchOnWindowFocus: false,
+    refetchInterval: (currentQuery) => {
+      if (!pollForPayment) return false;
+
+      const paymentStatus = currentQuery.state.data?.paymentStatus.toLowerCase();
+      return paymentStatus === "paid" || paymentStatus === "failed" || paymentStatus === "refunded"
+        ? false
+        : 1500;
+    },
   });
 
   return {

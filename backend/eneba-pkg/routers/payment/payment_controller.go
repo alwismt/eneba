@@ -1,7 +1,6 @@
 package payment
 
 import (
-	"fmt"
 	"io"
 	"net/http"
 	"uuid"
@@ -81,11 +80,6 @@ func (c *controller) StripeWebhook(w http.ResponseWriter, r *http.Request) {
 		httpx.SendError(w, httpx.ErrBadRequest)
 		return
 	}
-
-	fmt.Println()
-	fmt.Println()
-	fmt.Println()
-	fmt.Println("Stripe Webhook Payload:", string(payload))
 
 	_, err = c.stripeService.HandleWebhook(ctx, payload, r.Header.Get("Stripe-Signature"), stripeConfig.WebhookSecret)
 	if err != nil {

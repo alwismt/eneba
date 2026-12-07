@@ -4175,14 +4175,17 @@ main:has(.product-page),
 }
 .checkout-payment h2,
 .checkout-order h2 {
-  font-size: 18px;
+  font-size: 20px;
   line-height: 1.15;
   font-weight: 800;
 }
+.checkout-payment h2 {
+  font-size: 16px;
+}
 .checkout-payment header p {
-  margin-top: 4px;
+  margin-top: 8px;
   color: #eee7f2;
-  font-size: 11px;
+  font-size: 12px;
 }
 .checkout-payment {
   flex: 1;
@@ -4192,19 +4195,19 @@ main:has(.product-page),
 .checkout-payment > header {
   display: flex;
   align-items: flex-start;
-  gap: 17px;
+  gap: 27px;
 }
 .payment-card-form {
-  margin-top: 15px;
-  padding: 0 19px 17px;
-  border: 1px solid #aa36f2;
-  border-radius: 7px;
+  margin-top: 20px;
+  padding: 0 34px 23px;
+  border: 2px solid #aa36f2;
+  border-radius: 14px;
   background: rgba(24, 7, 42, 0.22);
 }
 .payment-card-heading {
-  min-height: 44px;
-  margin: 0 -19px 10px;
-  padding: 0 18px;
+  min-height: 64px;
+  margin: 0 -34px 15px;
+  padding: 0 24px;
   border-bottom: 1px solid #8e2fcb;
   display: flex;
   align-items: center;
@@ -4213,13 +4216,13 @@ main:has(.product-page),
 .payment-card-heading > span:first-child {
   display: flex;
   align-items: center;
-  gap: 12px;
-  font-size: 12px;
+  gap: 14px;
+  font-size: 14px;
   font-weight: 700;
 }
 .payment-card-heading > span:first-child i {
-  width: 19px;
-  height: 19px;
+  width: 20px;
+  height: 20px;
   border: 6px solid #b84bff;
   border-radius: 50%;
   background: white;
@@ -4227,16 +4230,16 @@ main:has(.product-page),
 .card-brands {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
 }
 .card-brands > b,
 .payment-card-number b {
-  padding: 2px 4px;
-  border-radius: 3px;
+  padding: 3px 6px;
+  border-radius: 4px;
   background: #fff;
   color: #1836a4;
   font-family: Arial, sans-serif;
-  font-size: 11px;
+  font-size: 14px;
   font-style: italic;
   line-height: 1.1;
 }
@@ -4244,18 +4247,18 @@ main:has(.product-page),
   border: 1px solid #77c8ff;
   background: #2975b8;
   color: white;
-  font-size: 9px;
+  font-size: 11px;
 }
 .mastercard {
   position: relative;
-  width: 28px;
-  height: 18px;
+  width: 38px;
+  height: 24px;
 }
 .mastercard em {
   position: absolute;
-  top: 1px;
-  width: 17px;
-  height: 17px;
+  top: 0;
+  width: 23px;
+  height: 23px;
   border-radius: 50%;
   background: #f31b20;
 }
@@ -4272,16 +4275,49 @@ main:has(.product-page),
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: 13px;
 }
 .payment-field > div {
-  height: 42px;
-  padding: 0 14px;
+  height: 58px;
+  padding: 0 16px;
   border: 1px solid #795394;
-  border-radius: 6px;
+  border-radius: 9px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 13px;
+}
+.payment-field > .payment-stripe-element {
+  padding: 0 15px;
+}
+.payment-stripe-element .StripeElement {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+}
+.payment-stripe-element > svg {
+  flex: none;
+  color: #f8efff;
+  width: 21px;
+  height: 21px;
+}
+.payment-card-brand {
+  flex: none;
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: white;
+  color: #1836a4;
+  font:
+    italic 13px/1 Arial,
+    sans-serif;
+}
+.payment-stripe-element:focus-within {
+  border-color: #cf4dff;
+  box-shadow: 0 0 0 1px #cf4dff;
+}
+.checkout-payment-error {
+  margin-top: 8px;
+  color: #ff91b8;
+  font-size: 11px;
 }
 .payment-field input {
   width: 100%;
@@ -4290,11 +4326,19 @@ main:has(.product-page),
   outline: 0;
   background: transparent;
   color: white;
-  font-size: 12px;
+  font-size: 16px;
 }
 .payment-field input::placeholder {
   color: #e9dfed;
   opacity: 1;
+}
+.payment-cardholder-field {
+  margin-top: 4px;
+}
+.payment-cardholder-field svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
 }
 .payment-field-row {
   display: grid;
@@ -4538,38 +4582,42 @@ main:has(.product-page),
   .checkout-order h2 {
     font-size: 14px;
   }
+  .checkout-payment h2 {
+    font-size: 19px;
+  }
   .checkout-payment header p {
     margin-top: 2px;
-    font-size: 9px;
+    font-size: 12px;
   }
   .checkout-payment {
     min-height: 0;
     padding: 10px;
   }
   .checkout-payment > header {
-    gap: 12px;
+    gap: 15px;
   }
   .checkout-payment > header > svg {
     width: 25px;
     height: 25px;
   }
   .payment-card-form {
-    margin-top: 9px;
-    padding: 0 10px 10px;
+    margin-top: 13px;
+    padding: 0 13px 14px;
+    border-radius: 10px;
   }
   .payment-card-heading {
-    min-height: 35px;
-    margin: 0 -10px 5px;
-    padding: 0 10px;
+    min-height: 48px;
+    margin: 0 -13px 9px;
+    padding: 0 12px;
   }
   .payment-card-heading > span:first-child {
-    gap: 8px;
-    font-size: 10px;
+    gap: 9px;
+    font-size: 12px;
   }
   .payment-card-heading > span:first-child i {
-    width: 16px;
-    height: 16px;
-    border-width: 5px;
+    width: 21px;
+    height: 21px;
+    border-width: 7px;
   }
   .card-brands {
     gap: 4px;
@@ -4577,8 +4625,8 @@ main:has(.product-page),
     transform-origin: right center;
   }
   .payment-field > span {
-    min-height: 20px;
-    font-size: 9px;
+    min-height: 22px;
+    font-size: 11px;
   }
   .payment-field > div {
     height: 32px;
@@ -4586,7 +4634,25 @@ main:has(.product-page),
     gap: 8px;
   }
   .payment-field input {
+    font-size: 12px;
+  }
+  .payment-field > .payment-stripe-element,
+  .payment-cardholder-field > div {
+    height: 44px;
+    padding: 0 10px;
+    gap: 9px;
+  }
+  .payment-card-brand {
+    padding: 2px 4px;
     font-size: 10px;
+  }
+  .payment-stripe-element > svg {
+    width: 17px;
+    height: 17px;
+  }
+  .payment-cardholder-field svg {
+    width: 17px;
+    height: 17px;
   }
   .payment-field-row {
     gap: 18px;

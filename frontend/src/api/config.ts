@@ -29,6 +29,7 @@ export const API_ENDPOINTS = {
   checkout: "/orders/checkout",
   orders: "/orders",
   order: (resourceId: string) => endpoint("/orders", resourceId),
+  paymentByOrder: (orderId: string) => endpoint("/payments/order", orderId),
 } as const;
 
 // Mock mode remains the safe default until a backend contract is available.

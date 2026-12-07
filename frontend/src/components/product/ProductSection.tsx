@@ -14,6 +14,7 @@ interface ProductSectionProps {
   isAdding?: boolean;
   isCheckingSession?: boolean;
   isBuying?: boolean;
+  showSixProductsOnMobile?: boolean;
   products: Product[];
   status?: ReactNode;
   title: string;
@@ -31,9 +32,14 @@ export function ProductSection({
   isAdding,
   isCheckingSession,
   isBuying,
+  showSixProductsOnMobile = false,
 }: ProductSectionProps) {
   return (
-    <section className={`product-section ${kind === "trending" ? "trending-section" : ""}`}>
+    <section
+      className={`product-section${kind === "trending" ? " trending-section" : ""}${
+        showSixProductsOnMobile ? " show-six-products-on-mobile" : ""
+      }`}
+    >
       <div className="section-heading">
         <h2>{title}</h2>
         <Link to={linkTo} className="desktop-only">

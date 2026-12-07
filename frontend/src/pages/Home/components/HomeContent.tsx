@@ -70,6 +70,7 @@ export function HomeContent({
       </MobileLayout>
       <ProductSection
         title="Best deals"
+        showSixProductsOnMobile
         products={(bestDeals.data?.items ?? []).slice(0, 6)}
         status={
           bestDeals.isPending ? (
@@ -98,6 +99,7 @@ export function HomeContent({
       <ProductSection
         kind="trending"
         title="New Releases"
+        showSixProductsOnMobile
         products={(newReleases.data?.items ?? []).slice(0, 6)}
         status={
           newReleases.isPending ? (

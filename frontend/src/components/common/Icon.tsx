@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 export type IconName =
   | "menu"
   | "search"
-  | "heart"
   | "cart"
   | "user"
   | "globe"
@@ -65,9 +64,6 @@ export function Icon({ name, size = 24, className }: IconProps) {
         <circle cx="10.8" cy="10.8" r="7.2" />
         <path d="m16.2 16.2 4.3 4.3" />
       </>
-    ),
-    heart: (
-      <path d="M20.4 5.8a5.1 5.1 0 0 0-7.3 0L12 6.9l-1.1-1.1a5.1 5.1 0 0 0-7.3 7.3L12 21.4l8.4-8.3a5.1 5.1 0 0 0 0-7.3Z" />
     ),
     cart: (
       <>

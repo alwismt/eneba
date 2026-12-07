@@ -55,10 +55,6 @@ export function Header({ menuOpen, onOpenMenu }: HeaderProps) {
           >
             <Icon name="search" />
           </button>
-          <button aria-label="Wishlist">
-            <Icon name="heart" />
-            <span className="desktop-only">Wishlist</span>
-          </button>
           <button
             className="cart-head"
             aria-label={`Cart with ${cartCount} items`}

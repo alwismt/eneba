@@ -25,6 +25,7 @@ export const API_ENDPOINTS = {
   cartItems: "/cart/items",
   cartItem: (resourceId: string) => endpoint("/cart/items", resourceId),
   checkout: "/orders/checkout",
+  buyNow: "/order/buy-now",
   orders: "/orders",
   order: (resourceId: string) => endpoint("/orders", resourceId),
   orderKeys: (orderId: string) => `${endpoint("/orders", orderId)}/keys`,

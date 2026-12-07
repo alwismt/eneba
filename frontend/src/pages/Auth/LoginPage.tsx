@@ -43,7 +43,7 @@ export default function LoginPage() {
         <section className="auth-card">
           <header>
             <h1>Sign in to Eneba</h1>
-            <p>Access your orders, wishlist and exclusive deals.</p>
+            <p>Access your orders and exclusive deals.</p>
           </header>
           <form onSubmit={submit}>
             {login.error && <AsyncState type="error" message={getErrorMessage(login.error)} />}

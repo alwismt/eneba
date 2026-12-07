@@ -10,6 +10,7 @@ import { IMAGE_BASE_URL } from "../../../api/config";
 import { benefits } from "../../../data/marketplace";
 import type { Banner } from "../../../types/marketplace";
 import type { Product } from "../../../types/marketplace";
+import type { CheckoutResult } from "../../../types/checkout";
 
 const bannerImage = (filename: string) =>
   `${IMAGE_BASE_URL.replace(/\/+$/, "")}/banner/${filename}`;
@@ -36,12 +37,19 @@ const giftBannerImage = bannerImage("gifet-banner.webp");
 
 interface HomeContentProps {
   onAdd: (product: Product) => Promise<boolean>;
-  onWish: () => void;
+  onBuyNow: (product: Product) => Promise<CheckoutResult | null>;
   isAdding?: boolean;
   isCheckingSession?: boolean;
+  isBuying?: boolean;
 }
 
-export function HomeContent({ onAdd, onWish, isAdding, isCheckingSession }: HomeContentProps) {
+export function HomeContent({
+  onAdd,
+  onBuyNow,
+  isAdding,
+  isCheckingSession,
+  isBuying,
+}: HomeContentProps) {
   const bestDeals = useProducts({
     page: 1,
     pageSize: 15,
@@ -79,9 +87,10 @@ export function HomeContent({ onAdd, onWish, isAdding, isCheckingSession }: Home
         linkText="See all deals"
         linkTo="/store?sort=best-deals"
         onAdd={onAdd}
-        onWish={onWish}
+        onBuyNow={onBuyNow}
         isAdding={isAdding}
         isCheckingSession={isCheckingSession}
+        isBuying={isBuying}
       />
       <div className="desktop-only gift-banner">
         <img src={giftBannerImage} alt="Gift cards for your favorite platforms" />
@@ -106,9 +115,10 @@ export function HomeContent({ onAdd, onWish, isAdding, isCheckingSession }: Home
         linkText="See more"
         linkTo="/store?sort=newest"
         onAdd={onAdd}
-        onWish={onWish}
+        onBuyNow={onBuyNow}
         isAdding={isAdding}
         isCheckingSession={isCheckingSession}
+        isBuying={isBuying}
       />
       <Benefits benefits={benefits} />
     </>

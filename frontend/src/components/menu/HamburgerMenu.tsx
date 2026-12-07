@@ -148,7 +148,6 @@ export function HamburgerMenu({ open, onClose }: HamburgerMenuProps) {
             </nav>
             <div className="marketplace-menu-divider" />
             <nav className="marketplace-menu-links" aria-label="Shopping">
-              <button>Wishlist</button>
               <button onClick={openCart}>Cart</button>
             </nav>
             <div className="marketplace-menu-divider" />

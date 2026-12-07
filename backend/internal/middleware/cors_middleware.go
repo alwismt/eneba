@@ -15,7 +15,6 @@ var (
 	defaultAllowedOrigins = []string{
 		"https://eneba.alwiz.tech",
 		"https://enebadev.alwiz.tech",
-		"http://localhost:3000",
 	}
 
 	allowedOriginsOnce sync.Once

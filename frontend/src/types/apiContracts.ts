@@ -228,6 +228,11 @@ export interface CheckoutRequestDto {
   cart_item_ids: string[];
 }
 
+export interface BuyNowRequestDto {
+  offer_id: string;
+  quantity: number;
+}
+
 export interface BackendOrderItemDto {
   id: string;
   orderId: string;

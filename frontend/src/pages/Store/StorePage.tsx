@@ -10,10 +10,12 @@ import {
   useStoreRegions,
 } from "../../hooks/useCatalog";
 import { useCartActions } from "../../hooks/useCart";
+import { useBuyNow } from "../../hooks/useCheckout";
 import { MainLayout } from "../../layouts/MainLayout";
 import type {
   ProductListRequest,
   ProductListResponse,
+  StoreCatalogOption,
   StoreSortBy,
   StoreSortOrder,
 } from "../../types/catalog";
@@ -111,9 +113,19 @@ export default function StorePage() {
   const [isMobile, setIsMobile] = useState(false);
   const queryClient = useQueryClient();
   const cart = useCartActions();
+  const buyNow = useBuyNow();
   const platforms = useStorePlatforms();
   const regions = useStoreRegions();
   const category = useStoreCategory(categorySlug);
+
+  const handleBuyNow = async (product: Product) => {
+    if (!product.offerId) return null;
+    try {
+      return await buyNow.execute({ offerId: product.offerId, quantity: 1 });
+    } catch {
+      return null;
+    }
+  };
 
   const updateUrl = (updates: Record<string, string | string[] | undefined>) => {
     const next = new URLSearchParams(searchParams);
@@ -456,6 +468,7 @@ export default function StorePage() {
         </div>
         {cart.actionError && <AsyncState type="error" message={cart.actionError} />}
         {cart.successMessage && <p role="status">{cart.successMessage}</p>}
+        {buyNow.error && <AsyncState type="error" message={buyNow.error} />}
 
         <div className="store-mobile-controls mobile-only">
           <button onClick={() => setFilterOpen(true)}>
@@ -538,8 +551,10 @@ export default function StorePage() {
               <StoreProductGrid
                 products={displayedProducts}
                 onAdd={cart.addProduct}
+                onBuyNow={handleBuyNow}
                 isAdding={cart.isAdding}
                 isCheckingSession={cart.isCheckingSession}
+                isBuying={buyNow.loading}
                 hasNext={hasNext}
                 onNextPage={() => setPage((current) => current + 1)}
               />

@@ -39,6 +39,32 @@ func (c *controller) Checkout(w http.ResponseWriter, r *http.Request, s *model.L
 	}
 }
 
+func (c *controller) BuyNow(w http.ResponseWriter, r *http.Request, s *model.LoggedInSession) {
+	ctx := r.Context()
+	req := new(request.BuyNowRequest)
+
+	if err := httpx.MustDecodeJson(w, r, req); err != nil {
+		return
+	}
+
+	if err := validator.New().Struct(req); err != nil {
+		_ = logger.Errorf(ctx, err, "buy now request validation failed")
+		_ = httpx.SendJson(w, http.StatusBadRequest, httpx.ValidationErrorsToMap(err))
+		return
+	}
+
+	order, err := c.orderService.BuyNow(ctx, req, s.UserID)
+	if err != nil {
+		_ = logger.Errorf(ctx, err, "failed to buy product offer now")
+		httpx.SendError(w, err)
+		return
+	}
+
+	if err = httpx.SendJson(w, http.StatusCreated, order); err != nil {
+		_ = logger.Errorf(ctx, err, "failed to send buy now response")
+	}
+}
+
 func (c *controller) GetOrderByID(w http.ResponseWriter, r *http.Request, _ *model.LoggedInSession, order *model.Order) {
 	ctx := r.Context()
 	err := c.orderService.GetOrderItemsByOrderID(ctx, order)

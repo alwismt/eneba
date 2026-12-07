@@ -4,6 +4,7 @@ import AsyncState from "../../components/common/AsyncState";
 import { Icon } from "../../components/common/Icon";
 import { useProduct } from "../../hooks/useCatalog";
 import { useCartActions } from "../../hooks/useCart";
+import { useBuyNow } from "../../hooks/useCheckout";
 import { MainLayout } from "../../layouts/MainLayout";
 import type { Product, SellerOffer } from "../../types/marketplace";
 import { sanitizeHtml } from "../../utils/sanitizeHtml";
@@ -13,8 +14,8 @@ export default function ProductDetailsPage() {
   const navigate = useNavigate();
   const { productSlug = "" } = useParams();
   const cart = useCartActions();
+  const buyNow = useBuyNow();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [wishlisted, setWishlisted] = useState(false);
   const [activeTab, setActiveTab] = useState("Product Information");
   const [heroImage, setHeroImage] = useState("");
   const [platformFilter, setPlatformFilter] = useState("");
@@ -64,6 +65,18 @@ export default function ProductDetailsPage() {
     if (added && navigateToCart) navigate("/cart");
   };
 
+  const buyOfferNow = async (offer?: SellerOffer) => {
+    const selectedProductOffer = offer ?? selectedOffer;
+    if (!selectedProductOffer?.inStock || productState.offersLoading || productState.offersError)
+      return;
+    try {
+      const order = await buyNow.execute({ offerId: selectedProductOffer.id, quantity: 1 });
+      if (order) navigate(`/checkout?order_id=${encodeURIComponent(order.id)}`);
+    } catch {
+      // The action hook exposes the error to the page for a visible message.
+    }
+  };
+
   if (!productState.data) {
     return (
       <MainLayout
@@ -90,6 +103,7 @@ export default function ProductDetailsPage() {
       <div className="product-page">
         {cart.actionError && <p role="alert">{cart.actionError}</p>}
         {cart.successMessage && <p role="status">{cart.successMessage}</p>}
+        {buyNow.error && <p role="alert">{buyNow.error}</p>}
         <nav className="product-breadcrumb" aria-label="Breadcrumb">
           <Link to="/" aria-label="Home">
             <Icon name="home" size={17} />
@@ -212,17 +226,12 @@ export default function ProductDetailsPage() {
                 productState.offersLoading ||
                 Boolean(productState.offersError) ||
                 cart.isAdding ||
-                cart.isCheckingSession
+                cart.isCheckingSession ||
+                buyNow.loading
               }
-              onClick={() => void addToCart(selectedOffer)}
+              onClick={() => void buyOfferNow(selectedOffer)}
             >
-              <Icon name="lightning" size={21} /> Buy Now
-            </button>
-            <button
-              className={`purchase-wish ${wishlisted ? "active" : ""}`}
-              onClick={() => setWishlisted(!wishlisted)}
-            >
-              <Icon name="heart" size={21} /> {wishlisted ? "Wishlisted" : "Add to Wishlist"}
+              <Icon name="lightning" size={21} /> {buyNow.loading ? "Processing…" : "Buy Now"}
             </button>
           </aside>
         </section>
@@ -294,11 +303,12 @@ export default function ProductDetailsPage() {
                         productState.offersLoading ||
                         Boolean(productState.offersError) ||
                         cart.isAdding ||
-                        cart.isCheckingSession
+                        cart.isCheckingSession ||
+                        buyNow.loading
                       }
-                      onClick={() => void addToCart(offer)}
+                      onClick={() => void buyOfferNow(offer)}
                     >
-                      Buy Now
+                      {buyNow.loading ? "Processing…" : "Buy Now"}
                     </button>
                   </div>
                 </article>

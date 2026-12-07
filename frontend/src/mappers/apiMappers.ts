@@ -1,6 +1,7 @@
 import type {
   BackendCategoryDto,
   BackendOrderDto,
+  BuyNowRequestDto,
   BackendPlatformDto,
   BackendProductDto,
   BackendProductOfferDto,
@@ -41,7 +42,7 @@ import type {
   SearchRequest,
   SearchResponse,
 } from "../types/catalog";
-import type { CheckoutRequest } from "../types/checkout";
+import type { BuyNowRequest, CheckoutRequest } from "../types/checkout";
 import type { Product, ProductDetails } from "../types/marketplace";
 import type { Order, OrderDetails } from "../types/order";
 import { IMAGE_BASE_URL } from "../api/config";
@@ -313,6 +314,10 @@ export const mapUpdateCartItemRequest = (
 
 export const mapCheckoutRequest = (request: CheckoutRequest): CheckoutRequestDto => ({
   cart_item_ids: request.cartItemIds,
+});
+export const mapBuyNowRequest = (request: BuyNowRequest): BuyNowRequestDto => ({
+  offer_id: request.offerId,
+  quantity: request.quantity,
 });
 export const mapBackendOrderDetails = (dto: BackendOrderDto): OrderDetails => ({
   id: dto.id ?? dto.order_id ?? "",

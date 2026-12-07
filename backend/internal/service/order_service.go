@@ -6,6 +6,7 @@ import (
 	"time"
 	"uuid"
 
+	"github.com/jmoiron/sqlx"
 	"github.com/shopspring/decimal"
 
 	"github.com/alwismt/eneba/internal/httpx"
@@ -22,6 +23,7 @@ var ErrOrderNotPaid = errors.New("order must be paid before retrieving keys")
 //mockery:generate: true
 type OrderService interface {
 	Checkout(ctx context.Context, req *request.CheckoutRequest, userID uuid.UUID) (*model.Order, error)
+	BuyNow(ctx context.Context, req *request.BuyNowRequest, userID uuid.UUID) (*model.Order, error)
 	GetOrderByID(ctx context.Context, orderID, userID uuid.UUID) (*model.Order, error)
 	GetOrderItemsByOrderID(ctx context.Context, order *model.Order) (err error)
 	GetOrderKeys(ctx context.Context, order *model.Order, userID uuid.UUID) (model.OrderKeysResponse, error)
@@ -80,37 +82,8 @@ func (s *orderService) Checkout(ctx context.Context, req *request.CheckoutReques
 		return nil, checkoutRepoError(ctx, err)
 	}
 
-	currency := items[0].Currency
-	order := &model.Order{
-		UserID:        userID,
-		Currency:      currency,
-		Discount:      decimal.Zero,
-		PaymentStatus: types.PaymentStatusPending,
-		Status:        types.OrderStatusPending,
-	}
-
-	for _, item := range items {
-		if item.OrderItem.Quantity < 1 || item.OrderItem.Quantity > 99 {
-			return nil, ErrInvalidCheckoutRequest
-		}
-
-		if item.Currency != currency {
-			return nil, httpx.ErrBadRequest
-		}
-
-		order.Subtotal = order.Subtotal.Add(item.OrderItem.TotalPrice)
-	}
-	order.Total = order.Subtotal
-
-	if err := s.ordersRepo.CreateOrderWithTx(ctx, tx.Transaction, order); err != nil {
-		return nil, logger.Errorf(ctx, err, "failed to create checkout order for user %s", userID)
-	}
-
-	order.Items, err = s.orderItemsRepo.CreateOrderItemsWithTx(ctx, tx.Transaction, order.ID, items)
+	order, err := s.createOrderAndReserveItems(ctx, tx.Transaction, userID, items)
 	if err != nil {
-		return nil, logger.Errorf(ctx, err, "failed to create checkout order items for order %s", order.ID)
-	}
-	if err = s.productKeysRepo.ReserveKeysWithTx(ctx, tx.Transaction, order.Items, time.Now().Add(15*time.Minute)); err != nil {
 		return nil, checkoutRepoError(ctx, err)
 	}
 
@@ -125,6 +98,74 @@ func (s *orderService) Checkout(ctx context.Context, req *request.CheckoutReques
 
 	tx.CanCommit = true
 	tx.End()
+	return order, nil
+}
+
+func (s *orderService) BuyNow(ctx context.Context, req *request.BuyNowRequest, userID uuid.UUID) (*model.Order, error) {
+	if req == nil || userID == uuid.Nil() || req.OfferID == uuid.Nil() || req.Quantity < 1 || req.Quantity > 99 {
+		return nil, ErrInvalidCheckoutRequest
+	}
+
+	tx, err := s.transactionRepo.BeginTransaction(ctx)
+	if err != nil {
+		return nil, logger.Errorf(ctx, err, "failed to begin buy now transaction for user %s", userID)
+	}
+	defer func() {
+		if !tx.CanCommit {
+			tx.End()
+		}
+	}()
+
+	item, err := s.orderItemsRepo.GetOfferForBuyNowWithTx(ctx, tx.Transaction, req.OfferID, req.Quantity)
+	if err != nil {
+		return nil, checkoutRepoError(ctx, err)
+	}
+
+	order, err := s.createOrderAndReserveItems(ctx, tx.Transaction, userID, []repo.CheckoutItem{item})
+	if err != nil {
+		return nil, checkoutRepoError(ctx, err)
+	}
+
+	tx.CanCommit = true
+	tx.End()
+	return order, nil
+}
+
+func (s *orderService) createOrderAndReserveItems(ctx context.Context, tx *sqlx.Tx, userID uuid.UUID,
+	items []repo.CheckoutItem) (*model.Order, error) {
+	if len(items) == 0 {
+		return nil, ErrInvalidCheckoutRequest
+	}
+	currency := items[0].Currency
+	order := &model.Order{
+		UserID:        userID,
+		Currency:      currency,
+		Discount:      decimal.Zero,
+		PaymentStatus: types.PaymentStatusPending,
+		Status:        types.OrderStatusPending,
+	}
+	for _, item := range items {
+		if item.OrderItem.Quantity < 1 || item.OrderItem.Quantity > 99 {
+			return nil, ErrInvalidCheckoutRequest
+		}
+		if item.Currency != currency {
+			return nil, httpx.ErrBadRequest
+		}
+		order.Subtotal = order.Subtotal.Add(item.OrderItem.TotalPrice)
+	}
+	order.Total = order.Subtotal
+
+	if err := s.ordersRepo.CreateOrderWithTx(ctx, tx, order); err != nil {
+		return nil, logger.Errorf(ctx, err, "failed to create order for user %s", userID)
+	}
+	createdItems, err := s.orderItemsRepo.CreateOrderItemsWithTx(ctx, tx, order.ID, items)
+	if err != nil {
+		return nil, logger.Errorf(ctx, err, "failed to create order items for order %s", order.ID)
+	}
+	order.Items = createdItems
+	if err = s.productKeysRepo.ReserveKeysWithTx(ctx, tx, order.Items, time.Now().Add(15*time.Minute)); err != nil {
+		return nil, err
+	}
 	return order, nil
 }
 
@@ -194,7 +235,9 @@ func (s *orderService) GetOrderKeys(ctx context.Context, order *model.Order, use
 
 func checkoutRepoError(ctx context.Context, err error) error {
 	switch {
-	case errors.Is(err, repo.ErrCheckoutCartItemNotFound), errors.Is(err, repo.ErrCheckoutOfferUnavailable):
+	case errors.Is(err, repo.ErrCheckoutCartItemNotFound), errors.Is(err, repo.ErrCheckoutOfferUnavailable),
+		errors.Is(err, repo.ErrBuyNowOfferNotFound), errors.Is(err, ErrInvalidCheckoutRequest),
+		errors.Is(err, httpx.ErrBadRequest):
 		return httpx.ErrBadRequest
 	case errors.Is(err, repo.ErrInsufficientStock):
 		return httpx.ErrBadRequest

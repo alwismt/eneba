@@ -13,6 +13,15 @@ import (
 func Register(r chi.Router) {
 	c := new(controller).init()
 
+	r.Route("/order", func(r chi.Router) {
+		r.Group(func(r chi.Router) {
+			r.Use(middleware.RequireAllowedOrigin)
+
+			// route POST /api/v1/order/buy-now
+			r.Post("/buy-now", handlers.UserSessionHandlerFunc(c.BuyNow))
+		})
+	})
+
 	r.Route("/orders", func(r chi.Router) {
 		r.Group(func(r chi.Router) {
 			r.Use(middleware.RequireAllowedOrigin)

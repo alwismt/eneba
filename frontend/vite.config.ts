@@ -35,14 +35,15 @@ export default defineConfig(({ mode }) => {
       allowedHosts: [
         "localhost",
         "127.0.0.1",
+        "enebadev.alwiz.tech",
         "eneba-frontend"
       ],
-      port: parseInt(process.env.PORT || "3000"),
+      port: parseInt(process.env.PORT || "4000"),
       strictPort: true,
     },
     preview: {
       host: process.env.FIGMA_DEV_SERVER_HOST || "0.0.0.0",
-      port: parseInt(process.env.PORT || "3000"),
+      port: parseInt(process.env.PORT || "4000"),
     },
   };
 });

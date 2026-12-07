@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import type { ReactNode } from "react";
 import type { Product } from "../../types/marketplace";
+import type { CheckoutResult } from "../../types/checkout";
 import { Icon } from "../common/Icon";
 import { ProductCard } from "./ProductCard";
 
@@ -9,9 +10,10 @@ interface ProductSectionProps {
   linkText: string;
   linkTo?: string;
   onAdd: (product: Product) => Promise<boolean>;
-  onWish: () => void;
+  onBuyNow: (product: Product) => Promise<CheckoutResult | null>;
   isAdding?: boolean;
   isCheckingSession?: boolean;
+  isBuying?: boolean;
   products: Product[];
   status?: ReactNode;
   title: string;
@@ -22,12 +24,13 @@ export function ProductSection({
   linkText,
   linkTo = "/store",
   onAdd,
-  onWish,
+  onBuyNow,
   products,
   status,
   title,
   isAdding,
   isCheckingSession,
+  isBuying,
 }: ProductSectionProps) {
   return (
     <section className={`product-section ${kind === "trending" ? "trending-section" : ""}`}>
@@ -45,9 +48,10 @@ export function ProductSection({
               key={product.title}
               product={product}
               onAdd={onAdd}
-              onWish={onWish}
+              onBuyNow={onBuyNow}
               isAdding={isAdding}
               isCheckingSession={isCheckingSession}
+              isBuying={isBuying}
             />
           ))}
       </div>

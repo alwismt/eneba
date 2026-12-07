@@ -200,8 +200,7 @@
   width: 22px;
   height: 22px;
 }
-main,
-footer {
+main {
   width: min(954px, calc(100% - 70px));
   margin: 0 auto;
 }
@@ -432,8 +431,24 @@ footer {
   background: linear-gradient(135deg, #8c30f4, #6413c9);
   z-index: 2;
 }
-.wish {
+.buy-now-card {
+  position: absolute;
+  right: 48px;
+  bottom: 9px;
+  width: 34px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #a12cf5, #7819df);
   z-index: 2;
+}
+.buy-now-card:disabled,
+.add-cart:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 .gift-banner {
   margin-top: 24px;
@@ -486,9 +501,14 @@ footer {
   line-height: 1.35;
 }
 footer {
-  margin-top: 35px;
+  width: 100%;
+  margin: 35px 0 0;
   padding: 31px 0 22px;
   border-top: 3px solid #8d27dc;
+}
+.footer-inner {
+  width: min(954px, calc(100% - 70px));
+  margin: 0 auto;
 }
 .footer-grid {
   display: grid;
@@ -1158,6 +1178,13 @@ main:has(.store-page) {
   flex: none;
   border-radius: 6px;
 }
+.store-product-grid .buy-now-card {
+  position: static;
+  width: clamp(32px, 2.8vw, 36px);
+  height: clamp(34px, 3vw, 38px);
+  flex: none;
+  border-radius: 6px;
+}
 .pagination {
   display: flex;
   justify-content: center;
@@ -1185,19 +1212,22 @@ main:has(.store-page) {
 }
 
 /* Product details */
-main:has(.product-page),
-.app-shell:has(.product-page) footer {
+main:has(.product-page) {
   width: min(1108px, calc(100% - 70px));
 }
 @media (min-width: 901px) {
   .app-shell:has(.hero-grid) main,
-  .app-shell:has(.hero-grid) footer,
   .app-shell:has(.store-page) main,
-  .app-shell:has(.store-page) footer,
   .app-shell:has(.product-page) main,
-  .app-shell:has(.product-page) footer,
-  .app-shell:has(.cart-page) footer,
-  .app-shell:has(.checkout-page) footer {
+  .app-shell:has(.cart-page) main,
+  .app-shell:has(.checkout-page) main {
+    width: calc(100% - 70px);
+  }
+  .app-shell:has(.hero-grid) .footer-inner,
+  .app-shell:has(.store-page) .footer-inner,
+  .app-shell:has(.product-page) .footer-inner,
+  .app-shell:has(.cart-page) .footer-inner,
+  .app-shell:has(.checkout-page) .footer-inner {
     width: calc(100% - 70px);
   }
 }
@@ -1460,19 +1490,6 @@ main:has(.product-page),
   background: #261832;
   cursor: not-allowed;
   opacity: 0.55;
-}
-.purchase-wish {
-  height: 34px !important;
-  border: 0;
-  color: white;
-  background: transparent;
-  font-size: 12px;
-}
-.purchase-wish svg {
-  color: #ffdc52;
-}
-.purchase-wish.active svg {
-  fill: currentColor;
 }
 .offers-section {
   margin-top: 20px;
@@ -1818,8 +1835,7 @@ main:has(.product-page),
   .header-actions .cart-head b {
     display: none;
   }
-  main,
-  footer {
+  main {
     width: 100%;
   }
   main {
@@ -1970,13 +1986,12 @@ main:has(.product-page),
     height: 42px;
     border-radius: 6px;
   }
-  .wish {
-    position: absolute;
-    right: 14px;
-    top: 14px;
-    padding: 0;
-    border: 0;
-    background: transparent;
+  .buy-now-card {
+    right: 66px;
+    bottom: 11px;
+    width: 46px;
+    height: 42px;
+    border-radius: 6px;
   }
   .product-section .products .product-card:nth-child(n + 4) {
     display: none;
@@ -2025,6 +2040,9 @@ main:has(.product-page),
     margin: 0;
     padding: 0 7.8vw 18px;
     border-top: 1px solid #41215d;
+  }
+  .footer-inner {
+    width: 100%;
   }
   .footer-grid {
     display: flex;
@@ -2390,8 +2408,9 @@ main:has(.product-page),
     width: 33px;
     height: 33px;
   }
-  .store-product-grid .wish {
-    display: none !important;
+  .store-product-grid .buy-now-card {
+    width: 33px;
+    height: 33px;
   }
   .store-see-more {
     width: 100%;
@@ -2409,8 +2428,7 @@ main:has(.product-page),
   .app-shell:has(.store-page) footer {
     display: none;
   }
-  main:has(.product-page),
-  .app-shell:has(.product-page) footer {
+  main:has(.product-page) {
     width: 100%;
   }
   main:has(.product-page) {
@@ -2600,10 +2618,6 @@ main:has(.product-page),
     margin-top: 7px;
     border: 1px solid #a542e9;
     background: transparent;
-  }
-  .purchase-wish {
-    order: 4;
-    height: 28px !important;
   }
   .offers-section {
     margin-top: 11px;

@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"uuid"
 
@@ -16,6 +17,7 @@ import (
 
 var (
 	ErrCheckoutCartItemNotFound = errors.New("checkout cart item not found")
+	ErrBuyNowOfferNotFound      = errors.New("buy now offer not found")
 	ErrCheckoutOfferUnavailable = errors.New("checkout offer unavailable")
 	ErrInsufficientStock        = errors.New("insufficient stock")
 )
@@ -30,6 +32,7 @@ type CheckoutItem struct {
 type OrderItemsRepo interface {
 	GetOrderItemsByOrderID(ctx context.Context, orderID uuid.UUID) (model.OrderItems, error)
 	GetCartItemsForCheckoutWithTx(ctx context.Context, tx *sqlx.Tx, userID uuid.UUID, cartItemIDs []uuid.UUID) ([]CheckoutItem, error)
+	GetOfferForBuyNowWithTx(ctx context.Context, tx *sqlx.Tx, offerID uuid.UUID, quantity int) (CheckoutItem, error)
 	CreateOrderItemsWithTx(ctx context.Context, tx *sqlx.Tx, orderID uuid.UUID, items []CheckoutItem) (model.OrderItems, error)
 	DeleteCheckedOutCartItemsWithTx(ctx context.Context, tx *sqlx.Tx, userID uuid.UUID, cartItemIDs []uuid.UUID) error
 }
@@ -146,6 +149,50 @@ func (r *orderItemsRepo) GetCartItemsForCheckoutWithTx(ctx context.Context, tx *
 	}
 
 	return items, nil
+}
+
+func (r *orderItemsRepo) GetOfferForBuyNowWithTx(ctx context.Context, tx *sqlx.Tx, offerID uuid.UUID,
+	quantity int) (CheckoutItem, error) {
+	var row checkoutItemRow
+	q := `SELECT
+		po.id AS product_offer_id,
+		po.product_id,
+		po.price AS unit_price,
+		po.currency,
+		po.status AS offer_status,
+		p.name AS product_name,
+		pl.name AS platform_name,
+		r.name AS region_name
+	FROM product_offers po
+	JOIN product p ON p.id = po.product_id
+	JOIN platform pl ON pl.id = po.platform_id
+	JOIN region r ON r.id = po.region_id
+	WHERE po.id = $1
+	FOR UPDATE OF po`
+
+	if err := tx.GetContext(ctx, &row, q, offerID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return CheckoutItem{}, ErrBuyNowOfferNotFound
+		}
+		return CheckoutItem{}, logger.Errorf(ctx, err, "failed to load product offer %s for buy now", offerID)
+	}
+	if row.OfferStatus != "active" {
+		return CheckoutItem{}, ErrCheckoutOfferUnavailable
+	}
+
+	return CheckoutItem{
+		Currency: row.Currency,
+		OrderItem: model.OrderItem{
+			ProductOfferID: row.OfferID,
+			ProductID:      row.ProductID,
+			ProductName:    row.Name,
+			PlatformName:   row.Platform,
+			RegionName:     row.Region,
+			UnitPrice:      row.Price,
+			Quantity:       quantity,
+			TotalPrice:     row.Price.Mul(decimal.NewFromInt(int64(quantity))),
+		},
+	}, nil
 }
 
 func (r *orderItemsRepo) GetCartItemsForCheckoutWithTx2(ctx context.Context, tx *sqlx.Tx, userID uuid.UUID, cartItemIDs []uuid.UUID) ([]CheckoutItem, error) {

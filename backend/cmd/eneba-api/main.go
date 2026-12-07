@@ -30,7 +30,7 @@ func main() {
 	h := routers.CreateHandler()
 
 	srv := &http.Server{
-		Addr:    ":3001",
+		Addr:    ":4001",
 		Handler: h,
 	}
 	go func() {

@@ -25,7 +25,7 @@ func TestController_AddToCart(t *testing.T) {
 		req, err := http.NewRequest(http.MethodPost, ts.S.URL+"/api/v1/cart/item", strings.NewReader(body))
 		require.NoError(t, err)
 		req.Header.Set("Content-Type", "application/json")
-		req.Header.Set("Origin", "http://localhost:3000")
+		req.Header.Set("Origin", "http://localhost:4000")
 		req.AddCookie(&http.Cookie{Name: httpx.CookieSession, Value: sessionToken})
 
 		resp, err := http.DefaultClient.Do(req)
@@ -78,7 +78,7 @@ func TestController_AddToCart(t *testing.T) {
 		req, err := http.NewRequest(http.MethodPost, ts.S.URL+"/api/v1/cart/item", strings.NewReader(fmt.Sprintf(`{"offer_id":%q,"quantity":1}`, offerID.String())))
 		require.NoError(t, err)
 		req.Header.Set("Content-Type", "application/json")
-		req.Header.Set("Origin", "http://localhost:3000")
+		req.Header.Set("Origin", "http://localhost:4000")
 		resp, err := http.DefaultClient.Do(req)
 		require.NoError(t, err)
 		require.Equal(t, http.StatusUnauthorized, resp.StatusCode)

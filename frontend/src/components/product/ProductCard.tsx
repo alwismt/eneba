@@ -1,22 +1,25 @@
 import { Link, useNavigate } from "react-router";
 import type { Product } from "../../types/marketplace";
+import type { CheckoutResult } from "../../types/checkout";
 import { getProductPath } from "../../utils/productRoutes";
 import { Icon } from "../common/Icon";
 
 interface ProductCardProps {
   product: Product;
   onAdd: (product: Product) => Promise<boolean>;
-  onWish: () => void;
+  onBuyNow: (product: Product) => Promise<CheckoutResult | null>;
   isAdding?: boolean;
   isCheckingSession?: boolean;
+  isBuying?: boolean;
 }
 
 export function ProductCard({
   product,
   onAdd,
-  onWish,
+  onBuyNow,
   isAdding = false,
   isCheckingSession = false,
+  isBuying = false,
 }: ProductCardProps) {
   const navigate = useNavigate();
 
@@ -43,17 +46,6 @@ export function ProductCard({
           )}
         </p>
       </div>
-      <button
-        className="wish mobile-only"
-        onClick={(event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          onWish();
-        }}
-        aria-label={`Add ${product.title} to wishlist`}
-      >
-        <Icon name="heart" />
-      </button>
       <div className="product-card-footer">
         <div className="prices">
           {product.discountPercent !== undefined && product.oldPrice ? (
@@ -66,6 +58,24 @@ export function ProductCard({
           )}
           {product.price && <strong>{product.price}</strong>}
         </div>
+        <button
+          className="buy-now-card"
+          disabled={product.canAddToCart === false || !product.offerId || isBuying}
+          aria-busy={isBuying}
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            if (product.canAddToCart === false || !product.offerId || isBuying) return;
+            void onBuyNow(product).then((order) => {
+              if (order) navigate(`/checkout?order_id=${encodeURIComponent(order.id)}`);
+            });
+          }}
+          aria-label={
+            isBuying ? `Starting purchase for ${product.title}` : `Buy ${product.title} now`
+          }
+        >
+          {isBuying ? "…" : <Icon name="lightning" size={18} />}
+        </button>
         <button
           className="add-cart"
           disabled={product.canAddToCart === false || isAdding || isCheckingSession}

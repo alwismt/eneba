@@ -57,3 +57,17 @@ func (c *controller) GetOrderByID(w http.ResponseWriter, r *http.Request, _ *mod
 		_ = logger.Errorf(ctx, err, "Failed to send order response")
 	}
 }
+
+func (c *controller) GetOrderKeys(w http.ResponseWriter, r *http.Request, session *model.LoggedInSession, order *model.Order) {
+	ctx := r.Context()
+	keys, err := c.orderService.GetOrderKeys(ctx, order, session.UserID)
+	if err != nil {
+		_ = logger.Errorf(ctx, err, "Failed to get keys for order %s", order.ID)
+		httpx.SendError(w, err)
+		return
+	}
+
+	if err = httpx.SendJson(w, http.StatusOK, keys); err != nil {
+		_ = logger.Errorf(ctx, err, "Failed to send order keys response for order %s", order.ID)
+	}
+}

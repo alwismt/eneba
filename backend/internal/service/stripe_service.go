@@ -29,17 +29,21 @@ type StripeService interface {
 type stripeService struct {
 	client          paymentintent.Client
 	paymentRepo     repo.PaymentRepo
-	transactionRepo repo.TransactionRepo
 	orderRepo       repo.OrdersRepo
+	productKeysRepo repo.ProductOfferKeysRepo
+	transactionRepo repo.TransactionRepo
 }
 
-func NewStripeService(apiKey string, paymentRepo repo.PaymentRepo, transactionRepo repo.TransactionRepo) StripeService {
+func NewStripeService(apiKey string, paymentRepo repo.PaymentRepo, orderRepo repo.OrdersRepo,
+	productKeysRepo repo.ProductOfferKeysRepo, transactionRepo repo.TransactionRepo) StripeService {
 	return &stripeService{
 		client: paymentintent.Client{
 			B:   stripe.GetBackend(stripe.APIBackend),
 			Key: strings.TrimSpace(apiKey),
 		},
 		paymentRepo:     paymentRepo,
+		orderRepo:       orderRepo,
+		productKeysRepo: productKeysRepo,
 		transactionRepo: transactionRepo,
 	}
 }
@@ -142,7 +146,7 @@ func (s *stripeService) HandleWebhook(ctx context.Context, payload []byte, signa
 		return false, logger.Errorf(ctx, err, "failed to retrieve payment for Stripe event %s", event.ID)
 	}
 
-	order, err := s.paymentRepo.GetOrderForUpdateWithTx(ctx, tx.Transaction, payment.OrderID)
+	order, err := s.orderRepo.GetOrderForUpdateWithTx(ctx, tx.Transaction, payment.OrderID)
 	if err != nil {
 		return false, logger.Errorf(ctx, err, "failed to retrieve order %s for Stripe event %s", payment.OrderID, event.ID)
 	}
@@ -153,8 +157,18 @@ func (s *stripeService) HandleWebhook(ctx context.Context, payload []byte, signa
 		}
 
 		orderPaymentStatus, orderStatus := stripeOrderStatuses(order, paymentStatus)
-		if err = s.paymentRepo.UpdateOrderStatusWithTx(ctx, tx.Transaction, order.ID, orderPaymentStatus, orderStatus); err != nil {
+		if err = s.orderRepo.UpdateOrderStatusWithTx(ctx, tx.Transaction, order.ID, orderPaymentStatus, orderStatus); err != nil {
 			return false, logger.Errorf(ctx, err, "failed to update order %s for Stripe event %s", order.ID, event.ID)
+		}
+
+		if paymentStatus == types.PaymentRecordStatusSucceeded {
+			if err = s.productKeysRepo.MarkOrderKeysSoldWithTx(ctx, tx.Transaction, order.ID); err != nil {
+				return false, logger.Errorf(ctx, err, "failed to fulfill keys for order %s and Stripe event %s", order.ID, event.ID)
+			}
+		} else if paymentStatus == types.PaymentRecordStatusFailed {
+			if err = s.productKeysRepo.ReleaseOrderKeysWithTx(ctx, tx.Transaction, order.ID); err != nil {
+				return false, logger.Errorf(ctx, err, "failed to release keys for order %s and Stripe event %s", order.ID, event.ID)
+			}
 		}
 	}
 

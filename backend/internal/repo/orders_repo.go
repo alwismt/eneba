@@ -9,12 +9,15 @@ import (
 	"github.com/alwismt/eneba/internal/db"
 	"github.com/alwismt/eneba/internal/logger"
 	"github.com/alwismt/eneba/internal/model"
+	"github.com/alwismt/eneba/internal/types"
 )
 
 //mockery:generate: true
 type OrdersRepo interface {
 	CreateOrderWithTx(ctx context.Context, tx *sqlx.Tx, order *model.Order) error
 	GetOrderByID(ctx context.Context, userID, orderID uuid.UUID) (*model.Order, error)
+	GetOrderForUpdateWithTx(ctx context.Context, tx *sqlx.Tx, orderID uuid.UUID) (*model.Order, error)
+	UpdateOrderStatusWithTx(ctx context.Context, tx *sqlx.Tx, orderID uuid.UUID, paymentStatus types.PaymentStatus, orderStatus types.OrderStatus) error
 }
 
 type ordersRepo struct {
@@ -54,4 +57,24 @@ func (r *ordersRepo) GetOrderByID(ctx context.Context, userID, orderID uuid.UUID
 	}
 
 	return order, nil
+}
+
+func (r *ordersRepo) GetOrderForUpdateWithTx(ctx context.Context, tx *sqlx.Tx, orderID uuid.UUID) (*model.Order, error) {
+	order := new(model.Order)
+	query := `SELECT id, status, payment_status FROM orders WHERE id = $1 FOR UPDATE`
+	if err := tx.GetContext(ctx, order, query, orderID); err != nil {
+		return nil, logger.Errorf(ctx, err, "failed to get order %s for payment update", orderID)
+	}
+
+	return order, nil
+}
+
+func (r *ordersRepo) UpdateOrderStatusWithTx(ctx context.Context, tx *sqlx.Tx, orderID uuid.UUID,
+	paymentStatus types.PaymentStatus, orderStatus types.OrderStatus) error {
+	query := `UPDATE orders SET payment_status = $1, status = $2, updated_at = NOW() WHERE id = $3`
+	if _, err := tx.ExecContext(ctx, query, paymentStatus, orderStatus, orderID); err != nil {
+		return logger.Errorf(ctx, err, "failed to update order %s status", orderID)
+	}
+
+	return nil
 }

@@ -24,5 +24,10 @@ func Register(r chi.Router) {
 		// route GET /api/v1/orders/{order_id}
 		r.Method(http.MethodGet, "/"+params.OrderIdParm, handlers.UserSessionHandler(
 			handlers.OrderHandler(c.GetOrderByID)))
+
+		// route GET /api/v1/orders/{order_id}/keys
+		r.Method(http.MethodGet, "/"+params.OrderIdParm+"/keys", handlers.UserSessionHandler(
+			handlers.OrderHandler(c.GetOrderKeys)))
+
 	})
 }

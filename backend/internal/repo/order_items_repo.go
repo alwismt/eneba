@@ -3,8 +3,6 @@ package repo
 import (
 	"context"
 	"errors"
-	"fmt"
-	"time"
 	"uuid"
 
 	"github.com/jmoiron/sqlx"
@@ -33,7 +31,6 @@ type OrderItemsRepo interface {
 	GetOrderItemsByOrderID(ctx context.Context, orderID uuid.UUID) (model.OrderItems, error)
 	GetCartItemsForCheckoutWithTx(ctx context.Context, tx *sqlx.Tx, userID uuid.UUID, cartItemIDs []uuid.UUID) ([]CheckoutItem, error)
 	CreateOrderItemsWithTx(ctx context.Context, tx *sqlx.Tx, orderID uuid.UUID, items []CheckoutItem) (model.OrderItems, error)
-	ReserveStockWithTx(ctx context.Context, tx *sqlx.Tx, items []CheckoutItem) error
 	DeleteCheckedOutCartItemsWithTx(ctx context.Context, tx *sqlx.Tx, userID uuid.UUID, cartItemIDs []uuid.UUID) error
 }
 
@@ -227,35 +224,6 @@ func (r *orderItemsRepo) CreateOrderItemsWithTx(ctx context.Context, tx *sqlx.Tx
 		created = append(created, item)
 	}
 	return created, nil
-}
-
-func (r *orderItemsRepo) ReserveStockWithTx(ctx context.Context, tx *sqlx.Tx, items []CheckoutItem) error {
-	for _, item := range items {
-
-		q := `WITH available AS (
-			SELECT id FROM product_offer_keys
-			WHERE product_offer_id = $1 AND (status = 'available' OR (status = 'reserved' AND reserved_until < NOW()))
-			ORDER BY created_at, id LIMIT $2 FOR UPDATE SKIP LOCKED
-		)
-		UPDATE product_offer_keys k SET status = 'reserved', reserved_at = NOW(), reserved_until = $3
-		FROM available a WHERE k.id = a.id`
-
-		result, err := tx.ExecContext(ctx, q, item.OrderItem.ProductOfferID, item.OrderItem.Quantity, time.Now().Add(15*time.Minute))
-		if err != nil {
-			return logger.Errorf(ctx, err, "failed to reserve stock for offer %s", item.OrderItem.ProductOfferID)
-		}
-
-		count, err := result.RowsAffected()
-
-		if err != nil {
-			return logger.Errorf(ctx, err, "failed to inspect stock reservation")
-		}
-
-		if count != int64(item.OrderItem.Quantity) {
-			return fmt.Errorf("%w for offer %s", ErrInsufficientStock, item.OrderItem.ProductOfferID)
-		}
-	}
-	return nil
 }
 
 func (r *orderItemsRepo) DeleteCheckedOutCartItemsWithTx(ctx context.Context, tx *sqlx.Tx, userID uuid.UUID,

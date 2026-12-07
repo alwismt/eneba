@@ -28,9 +28,7 @@ type PaymentRepo interface {
 	GetPaymentByID(ctx context.Context, userID, paymentID uuid.UUID) (*model.Payment, error)
 	RecordStripeWebhookEventWithTx(ctx context.Context, tx *sqlx.Tx, event *model.StripeWebhookEvent) (bool, error)
 	GetPaymentByStripePaymentIntentIDWithTx(ctx context.Context, tx *sqlx.Tx, paymentIntentID string) (*model.Payment, error)
-	GetOrderForUpdateWithTx(ctx context.Context, tx *sqlx.Tx, orderID uuid.UUID) (*model.Order, error)
 	UpdatePaymentStatusWithTx(ctx context.Context, tx *sqlx.Tx, paymentID uuid.UUID, status types.PaymentRecordStatus, failureReason *string) error
-	UpdateOrderStatusWithTx(ctx context.Context, tx *sqlx.Tx, orderID uuid.UUID, paymentStatus types.PaymentStatus, orderStatus types.OrderStatus) error
 	AssociateStripeWebhookEventWithPaymentWithTx(ctx context.Context, tx *sqlx.Tx, eventID string, paymentID uuid.UUID) error
 }
 
@@ -109,31 +107,12 @@ func (r *paymentRepo) GetPaymentByStripePaymentIntentIDWithTx(ctx context.Contex
 	return payment, nil
 }
 
-func (r *paymentRepo) GetOrderForUpdateWithTx(ctx context.Context, tx *sqlx.Tx, orderID uuid.UUID) (*model.Order, error) {
-	order := new(model.Order)
-	query := `SELECT id, status, payment_status FROM orders WHERE id = $1 FOR UPDATE`
-	if err := tx.GetContext(ctx, order, query, orderID); err != nil {
-		return nil, logger.Errorf(ctx, err, "failed to get order %s for payment update", orderID)
-	}
-
-	return order, nil
-}
-
 func (r *paymentRepo) UpdatePaymentStatusWithTx(ctx context.Context, tx *sqlx.Tx, paymentID uuid.UUID, status types.PaymentRecordStatus, failureReason *string) error {
 	query := `UPDATE payments
 		SET status = $1, failure_reason = $2, updated_at = NOW()
 		WHERE id = $3`
 	if _, err := tx.ExecContext(ctx, query, status, failureReason, paymentID); err != nil {
 		return logger.Errorf(ctx, err, "failed to update payment %s status", paymentID)
-	}
-
-	return nil
-}
-
-func (r *paymentRepo) UpdateOrderStatusWithTx(ctx context.Context, tx *sqlx.Tx, orderID uuid.UUID, paymentStatus types.PaymentStatus, orderStatus types.OrderStatus) error {
-	query := `UPDATE orders SET payment_status = $1, status = $2, updated_at = NOW() WHERE id = $3`
-	if _, err := tx.ExecContext(ctx, query, paymentStatus, orderStatus, orderID); err != nil {
-		return logger.Errorf(ctx, err, "failed to update order %s status", orderID)
 	}
 
 	return nil

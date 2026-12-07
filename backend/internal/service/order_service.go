@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"time"
 	"uuid"
 
 	"github.com/shopspring/decimal"
@@ -16,24 +17,29 @@ import (
 )
 
 var ErrInvalidCheckoutRequest = errors.New("invalid checkout request")
+var ErrOrderNotPaid = errors.New("order must be paid before retrieving keys")
 
 //mockery:generate: true
 type OrderService interface {
 	Checkout(ctx context.Context, req *request.CheckoutRequest, userID uuid.UUID) (*model.Order, error)
 	GetOrderByID(ctx context.Context, orderID, userID uuid.UUID) (*model.Order, error)
 	GetOrderItemsByOrderID(ctx context.Context, order *model.Order) (err error)
+	GetOrderKeys(ctx context.Context, order *model.Order, userID uuid.UUID) (model.ProductOfferKeys, error)
 }
 
 type orderService struct {
 	ordersRepo      repo.OrdersRepo
 	orderItemsRepo  repo.OrderItemsRepo
+	productKeysRepo repo.ProductOfferKeysRepo
 	transactionRepo repo.TransactionRepo
 }
 
-func NewOrderService(ordersRepo repo.OrdersRepo, orderItemsRepo repo.OrderItemsRepo, transactionRepo repo.TransactionRepo) OrderService {
+func NewOrderService(ordersRepo repo.OrdersRepo, orderItemsRepo repo.OrderItemsRepo,
+	productKeysRepo repo.ProductOfferKeysRepo, transactionRepo repo.TransactionRepo) OrderService {
 	return &orderService{
 		ordersRepo:      ordersRepo,
 		orderItemsRepo:  orderItemsRepo,
+		productKeysRepo: productKeysRepo,
 		transactionRepo: transactionRepo,
 	}
 }
@@ -93,10 +99,6 @@ func (s *orderService) Checkout(ctx context.Context, req *request.CheckoutReques
 	}
 	order.Total = order.Subtotal
 
-	if err := s.orderItemsRepo.ReserveStockWithTx(ctx, tx.Transaction, items); err != nil {
-		return nil, checkoutRepoError(ctx, err)
-	}
-
 	if err := s.ordersRepo.CreateOrderWithTx(ctx, tx.Transaction, order); err != nil {
 		return nil, logger.Errorf(ctx, err, "failed to create checkout order for user %s", userID)
 	}
@@ -104,6 +106,9 @@ func (s *orderService) Checkout(ctx context.Context, req *request.CheckoutReques
 	order.Items, err = s.orderItemsRepo.CreateOrderItemsWithTx(ctx, tx.Transaction, order.ID, items)
 	if err != nil {
 		return nil, logger.Errorf(ctx, err, "failed to create checkout order items for order %s", order.ID)
+	}
+	if err = s.productKeysRepo.ReserveKeysWithTx(ctx, tx.Transaction, order.Items, time.Now().Add(15*time.Minute)); err != nil {
+		return nil, checkoutRepoError(ctx, err)
 	}
 
 	cartItemIDs := make([]uuid.UUID, len(items))
@@ -149,6 +154,22 @@ func (s *orderService) GetOrderItemsByOrderID(ctx context.Context, order *model.
 	}
 
 	return nil
+}
+
+func (s *orderService) GetOrderKeys(ctx context.Context, order *model.Order, userID uuid.UUID) (model.ProductOfferKeys, error) {
+	if order == nil || order.ID == uuid.Nil() || userID == uuid.Nil() || order.UserID != userID {
+		return nil, logger.Errorf(ctx, httpx.ErrBadRequest, "invalid order or user ID for order keys")
+	}
+	if order.PaymentStatus != types.PaymentStatusPaid {
+		return nil, ErrOrderNotPaid
+	}
+
+	keys, err := s.productKeysRepo.GetOrderKeys(ctx, userID, order.ID)
+	if err != nil {
+		return nil, logger.Errorf(ctx, err, "failed to load keys for order %s and user %s", order.ID, userID)
+	}
+
+	return keys, nil
 }
 
 func checkoutRepoError(ctx context.Context, err error) error {

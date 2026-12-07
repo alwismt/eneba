@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"time"
 	"uuid"
 
 	"github.com/shopspring/decimal"
@@ -21,14 +22,22 @@ type PaymentService interface {
 }
 
 type paymentService struct {
-	paymentRepo   repo.PaymentRepo
-	stripeService StripeService
+	paymentRepo     repo.PaymentRepo
+	orderItemsRepo  repo.OrderItemsRepo
+	productKeysRepo repo.ProductOfferKeysRepo
+	transactionRepo repo.TransactionRepo
+	stripeService   StripeService
 }
 
-func NewPaymentService(paymentRepo repo.PaymentRepo, stripeService StripeService) PaymentService {
+func NewPaymentService(paymentRepo repo.PaymentRepo, orderItemsRepo repo.OrderItemsRepo,
+	productKeysRepo repo.ProductOfferKeysRepo, transactionRepo repo.TransactionRepo,
+	stripeService StripeService) PaymentService {
 	return &paymentService{
-		paymentRepo:   paymentRepo,
-		stripeService: stripeService,
+		paymentRepo:     paymentRepo,
+		orderItemsRepo:  orderItemsRepo,
+		productKeysRepo: productKeysRepo,
+		transactionRepo: transactionRepo,
+		stripeService:   stripeService,
 	}
 }
 
@@ -45,6 +54,27 @@ func (s *paymentService) InitiatePayment(ctx context.Context, order *model.Order
 	if !minorAmount.Equal(minorAmount.Truncate(0)) {
 		return nil, httpx.ErrBadRequest
 	}
+	items, err := s.orderItemsRepo.GetOrderItemsByOrderID(ctx, order.ID)
+	if err != nil {
+		return nil, logger.Errorf(ctx, err, "failed to retrieve items to initiate payment for order %s", order.ID)
+	}
+
+	tx, err := s.transactionRepo.BeginTransaction(ctx)
+	if err != nil {
+		return nil, logger.Errorf(ctx, err, "failed to begin payment reservation transaction for order %s", order.ID)
+	}
+	defer func() {
+		if !tx.CanCommit {
+			tx.End()
+		}
+	}()
+
+	if err = s.productKeysRepo.ReserveKeysWithTx(ctx, tx.Transaction, items, time.Now().Add(15*time.Minute)); err != nil {
+		return nil, checkoutRepoError(ctx, err)
+	}
+
+	tx.CanCommit = true
+	tx.End()
 
 	providerPaymentID, clientSecret, err := s.stripeService.CreatePaymentIntent(
 		minorAmount.IntPart(), order.Currency, order.ID.String(),

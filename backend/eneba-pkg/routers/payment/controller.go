@@ -6,10 +6,12 @@ import (
 )
 
 type controller struct {
-	orderService service.OrderService
+	paymentService service.PaymentService
+	stripeService  service.StripeService
 }
 
 func (c *controller) init() *controller {
-	c.orderService = app.Service().OrderService
+	c.paymentService = app.Service().PaymentService
+	c.stripeService = app.Service().StripeService
 	return c
 }

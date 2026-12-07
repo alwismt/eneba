@@ -6,6 +6,7 @@ node_modules/
 .env
 .env.*
 !.env-example
+!.env.example
 deploy/**/cert/
 
 # IDE/editor temporary files

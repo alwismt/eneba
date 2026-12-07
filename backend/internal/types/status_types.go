@@ -5,6 +5,7 @@ type ProductStatus string
 type VendorStatus string
 type VerificationStatus string
 type PaymentStatus string
+type PaymentRecordStatus string
 type OrderStatus string
 
 const (
@@ -37,6 +38,15 @@ const (
 	PaymentStatusPaid     PaymentStatus = "paid"
 	PaymentStatusFailed   PaymentStatus = "failed"
 	PaymentStatusRefunded PaymentStatus = "refunded"
+)
+
+const (
+	PaymentRecordStatusPending    PaymentRecordStatus = "pending"
+	PaymentRecordStatusProcessing PaymentRecordStatus = "processing"
+	PaymentRecordStatusSucceeded  PaymentRecordStatus = "succeeded"
+	PaymentRecordStatusFailed     PaymentRecordStatus = "failed"
+	PaymentRecordStatusCancelled  PaymentRecordStatus = "cancelled"
+	PaymentRecordStatusRefunded   PaymentRecordStatus = "refunded"
 )
 
 const (

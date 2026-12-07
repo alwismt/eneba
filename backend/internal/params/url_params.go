@@ -14,6 +14,7 @@ const (
 	ProductId    = "product_id"
 	CartItemId   = "item_id"
 	OrderId      = "order_id"
+	PaymentId    = "payment_id"
 )
 
 var (
@@ -23,4 +24,5 @@ var (
 	ProductIdParm    = fmt.Sprintf("{%s}", ProductId)
 	CartItemIdParm   = fmt.Sprintf("{%s}", CartItemId)
 	OrderIdParm      = fmt.Sprintf("{%s}", OrderId)
+	PaymentIdParm    = fmt.Sprintf("{%s}", PaymentId)
 )

@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"os"
 
 	"github.com/alwismt/eneba/internal/config"
 	"github.com/alwismt/eneba/internal/logger"
@@ -14,6 +15,8 @@ type SVC struct {
 	ProductOffersService service.ProductOffersService
 	CartService          service.CartService
 	OrderService         service.OrderService
+	PaymentService       service.PaymentService
+	StripeService        service.StripeService
 	AuthService          service.AuthService
 	AuthConfig           *config.AuthConfiguration
 }
@@ -26,6 +29,12 @@ func NewService() *SVC {
 	svc.ProductOffersService = service.NewProductOffersService(appEnv.repo.ProductOffersRepo)
 	svc.CartService = service.NewCartService(appEnv.repo.CartRepo, appEnv.repo.CartItemsRepo, appEnv.repo.TransactionRepo)
 	svc.OrderService = service.NewOrderService(appEnv.repo.OrdersRepo, appEnv.repo.OrderItemsRepo, appEnv.repo.TransactionRepo)
+	svc.StripeService = service.NewStripeService(
+		os.Getenv("API_STRIPE_SECRET_KEY"),
+		appEnv.repo.PaymentRepo,
+		appEnv.repo.TransactionRepo,
+	)
+	svc.PaymentService = service.NewPaymentService(appEnv.repo.PaymentRepo, svc.StripeService)
 	authConfig, err := config.LoadAuthConfig()
 	if err != nil {
 		logger.Fatal(context.Background(), err, "Failed to load authentication configuration")
